@@ -1,0 +1,123 @@
+import { request, config_ } from './client';
+
+export const startExport = ( body ) =>
+	request( '/export', { method: 'POST', body } );
+
+export const downloadUrl = ( packageId ) =>
+	`${ config_.restUrl.replace(
+		/\/$/,
+		''
+	) }/export/${ packageId }/download?_wpnonce=${ config_.restNonce }`;
+
+const MB = 1024 * 1024;
+
+/**
+ * The same file always gets the same upload id, so picking it again after a
+ * dropped connection or a reload continues the part already on the server.
+ *
+ * @param {File} file The package.
+ * @return {string} 32 hex characters.
+ */
+/* eslint-disable no-bitwise -- FNV-1a hash: the bit operations are the algorithm. */
+const uploadIdFor = ( file ) => {
+	const key = `${ file.name }|${ file.size }|${ file.lastModified }`;
+
+	return [ 1, 2, 3, 4 ]
+		.map( ( seed ) => {
+			let hash = 0x811c9dc5 ^ seed;
+
+			for ( let i = 0; i < key.length; i++ ) {
+				hash = Math.imul( hash ^ key.charCodeAt( i ), 0x01000193 );
+			}
+
+			return ( hash >>> 0 ).toString( 16 ).padStart( 8, '0' );
+		} )
+		.join( '' );
+};
+/* eslint-enable no-bitwise */
+
+const wait = ( ms ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
+
+/**
+ * Send a package in pieces, each under the server's upload limit, so a
+ * multi-gigabyte whole-site backup gets through a 2 MB-limit host too.
+ *
+ * A dropped piece is retried; if the server already holds part of the file
+ * it says how much, and sending carries on from there.
+ *
+ * @param {File}     file       The package.
+ * @param {Function} onProgress Called with bytes sent so far.
+ */
+export const uploadPackage = async ( file, onProgress = () => {} ) => {
+	const limit = Number( config_.maxUpload || 2 * MB );
+	// As large as the server accepts, less room for the form fields: each
+	// piece is a full WordPress boot. The ceiling only bites on hosts that
+	// report no real limit.
+	const size = Math.max( MB, Math.min( limit - MB, 256 * MB ) );
+	const uploadId = uploadIdFor( file );
+
+	let offset = 0;
+	let failures = 0;
+
+	for (;;) {
+		const formData = new FormData();
+
+		formData.append( 'chunk', file.slice( offset, offset + size ) );
+		formData.append( 'upload_id', uploadId );
+		formData.append( 'offset', String( offset ) );
+		formData.append( 'total', String( file.size ) );
+		formData.append( 'name', file.name );
+
+		try {
+			const result = await request( '/import/upload-chunk', {
+				method: 'POST',
+				formData,
+			} );
+
+			failures = 0;
+
+			if ( undefined === result?.received ) {
+				onProgress( file.size );
+				return result;
+			}
+
+			offset = result.received;
+			onProgress( offset );
+		} catch ( error ) {
+			const received = error.payload?.data?.received;
+
+			if (
+				'transtrix_upload_out_of_order' === error.code &&
+				Number.isInteger( received ) &&
+				received !== offset &&
+				received < file.size
+			) {
+				offset = received;
+				onProgress( offset );
+				continue;
+			}
+
+			// No status means the request never got an answer; 5xx is a
+			// server hiccup. Both are worth another go. Anything else is final.
+			const transient = ! error.status || error.status >= 500;
+
+			if ( ! transient || ++failures > 5 ) {
+				throw error;
+			}
+
+			await wait( 1000 * 2 ** failures );
+		}
+	}
+};
+
+export const dryRunPackage = ( packageId, body ) =>
+	request( `/import/${ packageId }/dry-run`, { method: 'POST', body } );
+
+export const runPackage = ( packageId, body ) =>
+	request( `/import/${ packageId }/run`, { method: 'POST', body } );
+
+export const rollbackPackage = ( packageId, jobId ) =>
+	request( `/import/${ packageId }/rollback`, {
+		method: 'POST',
+		body: { job_id: jobId },
+	} );

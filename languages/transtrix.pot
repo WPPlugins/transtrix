@@ -1,0 +1,2404 @@
+# Copyright (C) 2026 Aayush Kalikote
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Transtrix – Site Migration, Import & Export 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/transtrix\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-22T12:37:41+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: transtrix\n"
+
+#. Plugin Name of the plugin
+#: transtrix.php
+msgid "Transtrix – Site Migration, Import & Export"
+msgstr ""
+
+#. Description of the plugin
+#: transtrix.php
+msgid "Migrate a whole WordPress site, or move only the pages, posts, trips and products you pick, with their images, categories and links. Works with WP Travel Engine and WooCommerce."
+msgstr ""
+
+#. Author of the plugin
+#: transtrix.php
+msgid "Aayush Kalikote"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:53
+#: includes/Admin/Admin_Page.php:54
+#: dist/admin.js:2493
+msgid "Transtrix"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:99
+msgid "You do not have permission to access this page."
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:177
+msgid "Transtrix: the admin app has not been built. Run \"npm install && npm run build\" in the plugin directory."
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:188
+#: dist/admin.js:2316
+#: dist/admin.js:2493
+msgid "Export"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:189
+#: dist/admin.js:2316
+#: dist/admin.js:2493
+msgid "Import"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:190
+#: dist/admin.js:2493
+msgid "History"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:191
+#: dist/admin.js:2493
+msgid "Settings"
+msgstr ""
+
+#. translators: 1: source PHP version, 2: this site's PHP version.
+#: includes/Fullsite/Environment_Guard.php:43
+#, php-format
+msgid "The package was made on PHP %1$s and this site runs PHP %2$s. Ask your host to update PHP to %1$s or newer, then try again."
+msgstr ""
+
+#. translators: 1: source WordPress version, 2: this site's WordPress version.
+#: includes/Fullsite/Environment_Guard.php:58
+#, php-format
+msgid "The package came from WordPress %1$s and this site runs %2$s. Update WordPress first."
+msgstr ""
+
+#: includes/Fullsite/Environment_Guard.php:72
+msgid "The package is from a multisite network and this is a single site. Restore it on a multisite network instead."
+msgstr ""
+
+#: includes/Fullsite/Environment_Guard.php:73
+msgid "The package is from a single site and this is a multisite network. Restore it on a single site instead."
+msgstr ""
+
+#. translators: 1: source table prefix, 2: this site's table prefix.
+#: includes/Fullsite/Environment_Guard.php:143
+#, php-format
+msgid "The package uses the table prefix %1$s and this site uses %2$s. Tables will be renamed as they are restored."
+msgstr ""
+
+#. translators: %s: space needed.
+#: includes/Fullsite/Environment_Guard.php:171
+#, php-format
+msgid "This server does not report its free disk space. The restore needs about %s free; check with your host if you are unsure."
+msgstr ""
+
+#. translators: 1: space needed, 2: space available.
+#: includes/Fullsite/Environment_Guard.php:188
+#, php-format
+msgid "Not enough disk space to restore. It needs about %1$s and only %2$s is free. Free up space on the server, then open this package again."
+msgstr ""
+
+#: includes/Fullsite/Environment_Guard.php:212
+msgid "The themes and plugins folders on this site are not writable, so themes and plugins cannot be restored here. The database and uploads still can."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Exporter.php:79
+msgid "Choose at least one part of the site to export."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Exporter.php:464
+msgid "The list of files to export could not be saved. Check that the uploads folder is writable, then start the export again."
+msgstr ""
+
+#. translators: 1: space needed, 2: space available.
+#: includes/Fullsite/Full_Site_Exporter.php:492
+#, php-format
+msgid "Not enough disk space to create the package. It needs about %1$s and only %2$s is free. Free up space on the server, then try again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Exporter.php:535
+msgid "The list of files to export could not be read. Start the export again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Manifest.php:50
+msgid "The database was read over this window while the site stayed online, so it is a copy rather than a frozen snapshot."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:157
+#: includes/Rest/Controllers/Fullsite.php:221
+msgid "That is not a whole-site package."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:164
+msgid "None of the parts you chose are in this package."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:242
+#: includes/Rest/Upload_Validator.php:93
+msgid "The package could not be opened. It may be damaged. Export it again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:487
+msgid "The restore could not save its list of files. Check that the uploads folder is writable, then restore again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:504
+msgid "The restore lost its list of files. Start the restore again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:561
+msgid "Part of the database could not be read from the package. The package may be damaged. Export it again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:568
+msgid "Part of the database could not be unpacked. The package may be damaged. Export it again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:574
+#: includes/Fullsite/Full_Site_Restorer.php:821
+msgid "Part of the database could not be read. The package may be damaged. Export it again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:581
+#: includes/Fullsite/Full_Site_Restorer.php:1237
+msgid "A table name in the package is not valid."
+msgstr ""
+
+#. translators: %s: table name.
+#: includes/Fullsite/Full_Site_Restorer.php:802
+#, php-format
+msgid "A row could not be written to %s."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:849
+msgid "A table from the package could not be created on this database server."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:970
+msgid "A folder could not be created on this site. Check that the uploads, themes and plugins folders are writable."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:977
+msgid "The package contains an unsafe file path, so it was not restored."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:986
+msgid "A file could not be read from the package."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:1002
+msgid "Part of a large file is missing from the package. The package may be damaged. Export it again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:1011
+msgid "A file could not be saved on this site. Check that the uploads, themes and plugins folders are writable and the server has free space."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:1025
+msgid "A file could not be saved in full. Check that the server has free disk space."
+msgstr ""
+
+#. translators: %d: number of parts that failed.
+#: includes/Fullsite/Full_Site_Restorer.php:1196
+#, php-format
+msgid "%d part of the package could not be restored, so your site was not changed. The reason is listed with the restore."
+msgid_plural "%d parts of the package could not be restored, so your site was not changed. The reasons are listed with the restore."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:1224
+msgid "Some restored tables are missing, so the restore stopped before replacing anything. Restore the package again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:1267
+msgid "The restored tables could not be put into place. Nothing was changed."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:1296
+#: includes/Fullsite/Full_Site_Restorer.php:1307
+msgid "The restored files could not be put into place. Check that the uploads, themes and plugins folders are writable, then restore again."
+msgstr ""
+
+#: includes/Fullsite/Full_Site_Restorer.php:1408
+msgid "This package cannot be restored here."
+msgstr ""
+
+#: includes/Fullsite/Layers.php:45
+#: dist/admin.js:1193
+msgid "Database"
+msgstr ""
+
+#: includes/Fullsite/Layers.php:46
+#: dist/admin.js:1193
+msgid "All content and settings. Temporary data and spam are left out."
+msgstr ""
+
+#: includes/Fullsite/Layers.php:49
+#: dist/admin.js:1193
+msgid "Media uploads"
+msgstr ""
+
+#: includes/Fullsite/Layers.php:50
+#: dist/admin.js:1193
+msgid "Everything in the uploads folder."
+msgstr ""
+
+#: includes/Fullsite/Layers.php:53
+#: dist/admin.js:1193
+msgid "Themes"
+msgstr ""
+
+#: includes/Fullsite/Layers.php:54
+#: dist/admin.js:1193
+msgid "The active theme, and its parent when it has one."
+msgstr ""
+
+#: includes/Fullsite/Layers.php:57
+#: dist/admin.js:1193
+msgid "Plugins"
+msgstr ""
+
+#: includes/Fullsite/Layers.php:58
+#: dist/admin.js:1193
+msgid "Installed plugins, so the new site has the same features."
+msgstr ""
+
+#. translators: %s: comma-separated content type names.
+#: includes/Import/Three_Pass_Importer.php:206
+#, php-format
+msgid "Not imported, because this site has no place to store them: %s."
+msgstr ""
+
+#: includes/Import/Three_Pass_Importer.php:216
+msgid "Orders, customers and store settings in this package were not imported. Only an administrator can import them."
+msgstr ""
+
+#. translators: %s: plugin or module name, e.g. WooCommerce.
+#: includes/Import/Three_Pass_Importer.php:326
+#, php-format
+msgid "This package needs %s, which is not active on this site. Install and activate it, then import again. Nothing has been changed."
+msgstr ""
+
+#. translators: %s: comma-separated content type names.
+#: includes/Import/Three_Pass_Importer.php:363
+#, php-format
+msgid "This package contains content types it is not allowed to import: %s. Nothing has been changed."
+msgstr ""
+
+#. translators: %s: comma-separated content type names.
+#: includes/Import/Three_Pass_Importer.php:371
+#, php-format
+msgid "This site has no place to store these content types: %s. Activate the plugin that adds them, then import again. Nothing has been changed."
+msgstr ""
+
+#: includes/Import/Three_Pass_Importer.php:424
+#: dist/admin.js:1128
+#: dist/admin.js:1193
+msgid "Media"
+msgstr ""
+
+#: includes/Import/Three_Pass_Importer.php:424
+msgid "Images and files were left out: your account cannot upload files."
+msgstr ""
+
+#: includes/Import/Three_Pass_Importer.php:456
+msgid "You are not allowed to create or change this item."
+msgstr ""
+
+#: includes/Import/Three_Pass_Importer.php:538
+msgid "This hidden field was left out: only an administrator can import it."
+msgstr ""
+
+#. translators: %s: comma-separated list of ids.
+#: includes/Import/Three_Pass_Importer.php:576
+#, php-format
+msgid "These linked items could not be found: %s"
+msgstr ""
+
+#: includes/Import/Three_Pass_Importer.php:737
+msgid "This site has no place for these categories, so they were not added. Activate the plugin that adds them, then import again."
+msgstr ""
+
+#: includes/Media/Media_Collector.php:45
+msgid "This item is not a media file."
+msgstr ""
+
+#: includes/Media/Media_Collector.php:51
+msgid "The media file is missing from the server."
+msgstr ""
+
+#: includes/Media/Media_Collector.php:59
+msgid "The media file could not be read."
+msgstr ""
+
+#: includes/Media/Media_Importer.php:60
+msgid "(unnamed media)"
+msgstr ""
+
+#: includes/Media/Media_Importer.php:60
+msgid "This media item has no ID in the package."
+msgstr ""
+
+#: includes/Media/Media_Importer.php:126
+msgid "The package does not contain this media file."
+msgstr ""
+
+#: includes/Media/Media_Importer.php:133
+msgid "This media file is not a type this site accepts."
+msgstr ""
+
+#: includes/Media/Media_Importer.php:155
+msgid "The media file could not be saved."
+msgstr ""
+
+#: includes/Modules/Core/Core_Module.php:37
+msgid "WordPress Core"
+msgstr ""
+
+#: includes/Modules/Core/Core_Module.php:55
+msgid "Built into WordPress"
+msgstr ""
+
+#: includes/Modules/Core/Core_Module.php:64
+msgid "Posts, pages and media, with their categories and tags."
+msgstr ""
+
+#: includes/Modules/Woo/Woo_Module.php:72
+#: includes/Modules/Woo/Woo_Module.php:96
+msgid "WooCommerce"
+msgstr ""
+
+#. translators: %s: WooCommerce version.
+#: includes/Modules/Woo/Woo_Module.php:95
+#, php-format
+msgid "WooCommerce v%s"
+msgstr ""
+
+#: includes/Modules/Woo/Woo_Module.php:105
+msgid "Products with their variations, images and attributes, plus coupons, categories, tags and shipping classes. Orders, refunds and customers can come too; importing them never charges, emails or restocks anything."
+msgstr ""
+
+#. translators: %s: comma-separated database table names.
+#: includes/Modules/Woo/Woo_Module.php:226
+#, php-format
+msgid "WooCommerce is active, but its setup is incomplete: these database tables are missing: %s. Go to WooCommerce → Status → Tools and run “Verify base database tables”, then import again. Nothing has been changed."
+msgstr ""
+
+#: includes/Modules/Woo/Woo_Module.php:293
+msgid "Orders"
+msgstr ""
+
+#: includes/Modules/Woo/Woo_Module.php:294
+msgid "Customers"
+msgstr ""
+
+#: includes/Modules/Woo/Woo_Orders.php:400
+msgid "This email belongs to a staff account here, so its orders were imported as guest orders."
+msgstr ""
+
+#. translators: %d: order number on the source site.
+#: includes/Modules/Woo/Woo_Orders.php:463
+#, php-format
+msgid "Order #%d"
+msgstr ""
+
+#. translators: %d: number of order lines.
+#: includes/Modules/Woo/Woo_Orders.php:525
+#, php-format
+msgid "%d line refers to a product that was not in this package, so it keeps its name and price but links to no product."
+msgid_plural "%d lines refer to products that were not in this package, so they keep their names and prices but link to no product."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Modules/WPTravelEngine/WPTravelEngine_Module.php:94
+#: includes/Modules/WPTravelEngine/WPTravelEngine_Module.php:119
+msgid "WP Travel Engine"
+msgstr ""
+
+#. translators: %s: WP Travel Engine version.
+#: includes/Modules/WPTravelEngine/WPTravelEngine_Module.php:118
+#, php-format
+msgid "WP Travel Engine v%s"
+msgstr ""
+
+#: includes/Modules/WPTravelEngine/WPTravelEngine_Module.php:128
+msgid "Trips and their packages, coupons and extra services, with destinations, activities, trip types and difficulty levels. Bookings, customers, payments and enquiries can come too."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:88
+#: includes/Package/Package_Reader.php:152
+msgid "The package file could not be read."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:94
+#: includes/Package/Package_Reader.php:158
+msgid "The package is not a readable .zip file."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:102
+#: includes/Package/Package_Reader.php:224
+msgid "This file is not a Transtrix package."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:108
+#: includes/Package/Package_Reader.php:231
+msgid "This package is damaged and cannot be read. Export it again."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:114
+#: includes/Package/Package_Reader.php:240
+msgid "This package was built by a newer version of Transtrix. Update the plugin and try again."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:210
+#: includes/Rest/Upload_Validator.php:124
+msgid "The package expands to more than this site accepts."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:246
+msgid "This package was damaged in transit. Download or copy it again."
+msgstr ""
+
+#: includes/Package/Package_Reader.php:497
+#: includes/Runner/Step_State.php:117
+msgid "A temporary folder could not be created. Check that the uploads folder is writable."
+msgstr ""
+
+#: includes/Package/Package_Store.php:44
+msgid "The uploads folder is not writable. Ask your host to make it writable."
+msgstr ""
+
+#: includes/Package/Package_Store.php:51
+msgid "The folder for packages could not be created. Check that the uploads folder is writable."
+msgstr ""
+
+#: includes/Package/Package_Store.php:87
+msgid "That package could not be found."
+msgstr ""
+
+#: includes/Package/Package_Store.php:123
+msgid "The package could not be saved on this site. Check that the uploads folder is writable and the server has free space."
+msgstr ""
+
+#: includes/Package/Package_Writer.php:155
+msgid "This item no longer exists on this site."
+msgstr ""
+
+#: includes/Package/Package_Writer.php:261
+#: includes/Package/Package_Writer.php:265
+#: includes/Package/Package_Writer.php:272
+#: includes/Package/Package_Writer.php:297
+#: includes/Package/Package_Writer.php:322
+msgid "The package could not be written. Check that the uploads folder has free space."
+msgstr ""
+
+#: includes/Package/Package_Writer.php:304
+msgid "The package could not be created. Check that the uploads folder is writable."
+msgstr ""
+
+#: includes/Package/Stream_Zip_Writer.php:100
+msgid "The package file was removed while it was being built."
+msgstr ""
+
+#: includes/Package/Stream_Zip_Writer.php:107
+msgid "The package could not be saved. Check that the uploads folder is writable."
+msgstr ""
+
+#: includes/Package/Stream_Zip_Writer.php:113
+msgid "The export could not recover after an interruption. Start it again."
+msgstr ""
+
+#. translators: %s: file name.
+#: includes/Package/Stream_Zip_Writer.php:173
+#: includes/Package/Stream_Zip_Writer.php:215
+#: includes/Package/Stream_Zip_Writer.php:378
+#, php-format
+msgid "%s could not be read and was left out."
+msgstr ""
+
+#. translators: %s: file name.
+#: includes/Package/Stream_Zip_Writer.php:184
+#: includes/Package/Stream_Zip_Writer.php:235
+#: includes/Package/Stream_Zip_Writer.php:399
+#, php-format
+msgid "%s changed while it was being copied. Try the export again."
+msgstr ""
+
+#: includes/Package/Stream_Zip_Writer.php:332
+msgid "The package could not be saved. Check that the server has free space."
+msgstr ""
+
+#: includes/Package/Stream_Zip_Writer.php:353
+msgid "The package could not be saved. The server may be out of space."
+msgstr ""
+
+#: includes/Rest/Controllers/Controller.php:55
+msgid "You don’t have permission to import or export content. Ask an administrator for access."
+msgstr ""
+
+#: includes/Rest/Controllers/Controller.php:78
+#: includes/Rest/Controllers/Controller.php:217
+msgid "Only an administrator can do this."
+msgstr ""
+
+#: includes/Rest/Controllers/Controller.php:98
+msgid "Only a network administrator can do this."
+msgstr ""
+
+#: includes/Rest/Controllers/Controller.php:153
+msgid "You don’t have permission to export this content type. Ask an administrator for access."
+msgstr ""
+
+#: includes/Rest/Controllers/Controller.php:185
+msgid "Only the person who made or uploaded this package, or an administrator, can use it."
+msgstr ""
+
+#: includes/Rest/Controllers/Controller.php:253
+msgid "Id of an uploaded package."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:45
+msgid "Which module to export."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:54
+msgid "Restrict the export to these post types."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:85
+msgid "Export exactly these objects, ignoring the type totals."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:94
+msgid "Maximum number of objects."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:131
+#: includes/Rest/Controllers/Import.php:544
+#: includes/Rest/Controllers/Objects.php:98
+msgid "That module is not available on this site."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:168
+msgid "Nothing on this site matches that selection. Try selecting more content types."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:192
+msgid "The export stopped because its page was closed."
+msgstr ""
+
+#: includes/Rest/Controllers/Export.php:245
+#: includes/Rest/Controllers/Import.php:524
+msgid "That package is no longer stored on this site. Upload it again to continue."
+msgstr ""
+
+#: includes/Rest/Controllers/Fullsite.php:48
+msgid "Measure again instead of reusing the last measurement."
+msgstr ""
+
+#: includes/Rest/Controllers/Fullsite.php:176
+msgid "This can’t be continued. Start it again."
+msgstr ""
+
+#: includes/Rest/Controllers/Fullsite.php:330
+msgid "Which layers to archive."
+msgstr ""
+
+#: includes/Rest/Controllers/Fullsite.php:352
+msgid "Which layers to restore."
+msgstr ""
+
+#: includes/Rest/Controllers/Fullsite.php:374
+#: includes/Rest/Controllers/Jobs.php:159
+msgid "Job id."
+msgstr ""
+
+#: includes/Rest/Controllers/Fullsite.php:382
+msgid "The token returned by the previous step."
+msgstr ""
+
+#: includes/Rest/Controllers/History.php:38
+msgid "How many jobs to return."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:135
+#: includes/Rest/Controllers/Import.php:141
+msgid "No package was received. Choose a .zip file and try again."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:165
+msgid "Part of the file did not arrive. Try again."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:169
+#: includes/Rest/Upload_Validator.php:67
+msgid "The package is larger than this site accepts. Ask your host to raise the upload limit."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:177
+msgid "Choose a .zip file and try again."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:185
+#: includes/Rest/Controllers/Import.php:198
+msgid "This upload belongs to another user."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:217
+#: includes/Rest/Controllers/Import.php:244
+msgid "The upload was interrupted. Upload the file again."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:230
+msgid "The file could not be saved on this site. Check that the uploads folder is writable."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:351
+msgid "This file is being used by an import that is still running."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:433
+msgid "The import stopped because its page was closed. Nothing it added was kept."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:476
+msgid "That import was not found."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:482
+msgid "This import can no longer be undone. Imports can only be undone for the number of days set in Settings."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:565
+msgid "Which module's reference hints apply."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:574
+#: includes/Rest/Controllers/Settings.php:99
+msgid "What to do when content already exists."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:584
+msgid "Leave out content types this site does not register instead of refusing the import."
+msgstr ""
+
+#: includes/Rest/Controllers/Import.php:599
+msgid "The import job to undo."
+msgstr ""
+
+#: includes/Rest/Controllers/Jobs.php:78
+#: includes/Runner/Step_Loop.php:47
+msgid "That export or import no longer exists. It may have been deleted from History."
+msgstr ""
+
+#: includes/Rest/Controllers/Jobs.php:100
+msgid "This is still running or was already deleted. If it is running, stop it first."
+msgstr ""
+
+#: includes/Rest/Controllers/Jobs.php:127
+msgid "This restore is writing the site into place and can no longer be stopped."
+msgstr ""
+
+#: includes/Rest/Controllers/Jobs.php:135
+msgid "That has already finished, so there is nothing to cancel."
+msgstr ""
+
+#: includes/Rest/Controllers/Objects.php:41
+msgid "Which module the type belongs to."
+msgstr ""
+
+#: includes/Rest/Controllers/Objects.php:47
+msgid "The post type to list."
+msgstr ""
+
+#: includes/Rest/Controllers/Objects.php:53
+msgid "Title fragment to match."
+msgstr ""
+
+#: includes/Rest/Controllers/Objects.php:59
+msgid "Limit to one post status. Empty means every exportable status."
+msgstr ""
+
+#: includes/Rest/Controllers/Objects.php:68
+msgid "Page number, 1 based."
+msgstr ""
+
+#: includes/Rest/Controllers/Objects.php:74
+msgid "Rows per page."
+msgstr ""
+
+#: includes/Rest/Controllers/Objects.php:106
+msgid "That content type does not belong to this source."
+msgstr ""
+
+#: includes/Rest/Controllers/Settings.php:108
+msgid "How long restore points are kept."
+msgstr ""
+
+#: includes/Rest/Controllers/Settings.php:116
+msgid "How many entire-site packages are kept."
+msgstr ""
+
+#: includes/Rest/Controllers/Settings.php:124
+msgid "Capability a user needs to import or export."
+msgstr ""
+
+#: includes/Rest/Controllers/Settings.php:133
+msgid "Delete packages, reports and restore points on uninstall."
+msgstr ""
+
+#: includes/Rest/Upload_Validator.php:57
+msgid "No file was uploaded. Choose a .zip file and try again."
+msgstr ""
+
+#: includes/Rest/Upload_Validator.php:63
+msgid "The file is empty. Choose the .zip that Transtrix exported."
+msgstr ""
+
+#: includes/Rest/Upload_Validator.php:71
+msgid "A package must be a .zip file."
+msgstr ""
+
+#: includes/Rest/Upload_Validator.php:77
+msgid "This file is not a valid .zip file. Choose the .zip that Transtrix exported."
+msgstr ""
+
+#: includes/Rest/Upload_Validator.php:101
+msgid "This package has too many files to open safely. Use a package exported by Transtrix."
+msgstr ""
+
+#: includes/Rest/Upload_Validator.php:117
+msgid "The package contains an unsafe file path, so it was not opened."
+msgstr ""
+
+#: includes/Runner/Job_Store.php:229
+#: dist/admin.js:2316
+msgid "Upload"
+msgstr ""
+
+#: includes/Runner/Job_Store.php:455
+#: includes/Runner/Step_Loop.php:203
+#: includes/Runner/Step_Loop.php:246
+msgid "Progress"
+msgstr ""
+
+#: includes/Runner/Job_Store.php:456
+msgid "This stopped because the page was closed or reloaded before it finished. Start it again."
+msgstr ""
+
+#: includes/Runner/Job_Store.php:707
+msgid "Other problems"
+msgstr ""
+
+#. translators: %d: number of problems not listed.
+#: includes/Runner/Job_Store.php:710
+#, php-format
+msgid "%d more problem is not listed."
+msgid_plural "%d more problems are not listed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Runner/Object_Query.php:124
+msgid "(no title)"
+msgstr ""
+
+#: includes/Runner/Step_Loop.php:129
+msgid "There is no saved progress to continue from. Start it again."
+msgstr ""
+
+#: includes/Runner/Step_Loop.php:248
+msgid "The server ran out of memory. Ask your host to raise the PHP memory limit, then try again."
+msgstr ""
+
+#: includes/Runner/Step_Loop.php:249
+#: dist/admin.js:539
+msgid "The server hit an error and stopped. Try again. If it happens again, the site’s PHP error log shows the cause."
+msgstr ""
+
+#: includes/Runner/Step_State.php:54
+msgid "The saved progress cannot be read. Start it again."
+msgstr ""
+
+#: includes/Runner/Step_State.php:61
+msgid "This was started by a different version of the plugin. Start it again."
+msgstr ""
+
+#: includes/Runner/Step_State.php:105
+msgid "That export or import could not be found."
+msgstr ""
+
+#: includes/Transport/File_Destination.php:35
+msgid "Download a file"
+msgstr ""
+
+#: includes/Transport/File_Destination.php:47
+msgid "The finished package could not be found. Export it again."
+msgstr ""
+
+#: dist/admin.js:318
+msgid "Copied"
+msgstr ""
+
+#: dist/admin.js:318
+msgid "Copy"
+msgstr ""
+
+#: dist/admin.js:318
+msgid "Could not copy. Select the text instead."
+msgstr ""
+
+#: dist/admin.js:513
+msgid "Drop a package here, or choose a file"
+msgstr ""
+
+#: dist/admin.js:513
+msgid "Uploading…"
+msgstr ""
+
+#: dist/admin.js:513
+msgid "Choose file"
+msgstr ""
+
+#: dist/admin.js:539
+msgid "Your session expired. Reload the page and try again."
+msgstr ""
+
+#: dist/admin.js:539
+msgid "That file is larger than this server accepts."
+msgstr ""
+
+#: dist/admin.js:539
+msgid "The server did not finish this request. Nothing on your site was changed — try again."
+msgstr ""
+
+#: dist/admin.js:539
+msgid "Could not reach the server. Check your connection and try again."
+msgstr ""
+
+#: dist/admin.js:620
+#: dist/admin.js:2078
+#: dist/admin.js:2095
+#: dist/admin.js:2155
+#: dist/admin.js:2208
+#: dist/admin.js:2480
+msgid "Close"
+msgstr ""
+
+#: dist/admin.js:692
+#: dist/admin.js:2077
+msgid "Cancel"
+msgstr ""
+
+#: dist/admin.js:692
+msgid "Working…"
+msgstr ""
+
+#: dist/admin.js:872
+msgid "Breadcrumb"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:2477
+msgid "Complete"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:2477
+msgid "Running"
+msgstr ""
+
+#: dist/admin.js:1128
+msgid "Queued"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:1193
+#: dist/admin.js:2097
+#: dist/admin.js:2229
+#: dist/admin.js:2316
+#: dist/admin.js:2477
+msgid "Failed"
+msgstr ""
+
+#: dist/admin.js:1128
+msgid "Cancelled"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:2477
+msgid "Undone"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:2225
+msgid "New"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:1193
+#: dist/admin.js:2229
+msgid "Created"
+msgstr ""
+
+#: dist/admin.js:1128
+msgid "Update"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:1193
+#: dist/admin.js:2229
+#: dist/admin.js:2316
+msgid "Updated"
+msgstr ""
+
+#: dist/admin.js:1128
+msgid "Skip"
+msgstr ""
+
+#: dist/admin.js:1128
+#: dist/admin.js:1193
+#: dist/admin.js:2229
+msgid "Skipped"
+msgstr ""
+
+#: dist/admin.js:1128
+msgid "Already exists"
+msgstr ""
+
+#: dist/admin.js:1138
+#: dist/admin.js:2097
+msgid "Selected content"
+msgstr ""
+
+#: dist/admin.js:1138
+msgid "Choose the content to move. Nothing else on the site is included."
+msgstr ""
+
+#: dist/admin.js:1138
+#: dist/admin.js:2474
+#: dist/admin.js:2493
+msgid "Entire site"
+msgstr ""
+
+#: dist/admin.js:1138
+msgid "Everything: database, media uploads, themes and plugins."
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Mode:"
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Export mode"
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Published"
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Draft"
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Pending"
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Private"
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Scheduled"
+msgstr ""
+
+#: dist/admin.js:1193
+#: dist/admin.js:2097
+msgid "Items"
+msgstr ""
+
+#: dist/admin.js:1193
+msgid "Files"
+msgstr ""
+
+#: dist/admin.js:1193
+#: dist/admin.js:2477
+msgid "Size"
+msgstr ""
+
+#: dist/admin.js:1303
+msgid "Available"
+msgstr ""
+
+#: dist/admin.js:1303
+msgid "Not active"
+msgstr ""
+
+#: dist/admin.js:1303
+msgid "items to export"
+msgstr ""
+
+#: dist/admin.js:1303
+msgid "Configure export"
+msgstr ""
+
+#. translators: 1: number chosen, 2: number available.
+#: dist/admin.js:1427
+#, js-format
+msgid "%1$d of %2$d chosen"
+msgstr ""
+
+#. translators: %d: number of items on this site.
+#: dist/admin.js:1430
+#, js-format
+msgid "%d on this site · all included"
+msgstr ""
+
+#: dist/admin.js:1430
+msgid "Done choosing"
+msgstr ""
+
+#: dist/admin.js:1430
+msgid "Choose items"
+msgstr ""
+
+#: dist/admin.js:1430
+msgid "Search by title…"
+msgstr ""
+
+#: dist/admin.js:1430
+msgid "Filter by status"
+msgstr ""
+
+#: dist/admin.js:1430
+msgid "Any status"
+msgstr ""
+
+#. translators: %d: number of chosen items.
+#: dist/admin.js:1433
+#, js-format
+msgid "Clear %d"
+msgstr ""
+
+#: dist/admin.js:1433
+msgid "Loading items…"
+msgstr ""
+
+#: dist/admin.js:1433
+msgid "Nothing matches that search."
+msgstr ""
+
+#: dist/admin.js:1433
+msgid "Select everything on this page"
+msgstr ""
+
+#. translators: %s: item title.
+#: dist/admin.js:1436
+#, js-format
+msgid "Include %s"
+msgstr ""
+
+#: dist/admin.js:1436
+msgid "Title"
+msgstr ""
+
+#: dist/admin.js:1436
+msgid "ID"
+msgstr ""
+
+#. translators: %s: item id, e.g. #42.
+#: dist/admin.js:1439
+#, js-format
+msgid "Open %s in a new tab"
+msgstr ""
+
+#: dist/admin.js:1439
+msgid "Status"
+msgstr ""
+
+#: dist/admin.js:1439
+msgid "Date"
+msgstr ""
+
+#. translators: 1: current page, 2: total pages, 3: total items.
+#: dist/admin.js:1442
+#, js-format
+msgid "Page %1$d of %2$d · %3$d items"
+msgstr ""
+
+#: dist/admin.js:1442
+msgid "Previous"
+msgstr ""
+
+#: dist/admin.js:1442
+msgid "Next"
+msgstr ""
+
+#: dist/admin.js:1442
+msgid "Could not load your modules."
+msgstr ""
+
+#: dist/admin.js:1442
+msgid "Detected modules"
+msgstr ""
+
+#: dist/admin.js:1442
+msgid "Scanning this site…"
+msgstr ""
+
+#. translators: %d: number of modules found.
+#: dist/admin.js:1443
+#, js-format
+msgid "%d modules found on this site"
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "No modules found"
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "Activate a supported plugin, or export your WordPress content."
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "Not available here"
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "These need their plugin active before they can export anything."
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "This site"
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "Site"
+msgstr ""
+
+#: dist/admin.js:1443
+#: dist/admin.js:2152
+msgid "WordPress"
+msgstr ""
+
+#: dist/admin.js:1443
+#: dist/admin.js:2152
+msgid "PHP"
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "Max upload size"
+msgstr ""
+
+#: dist/admin.js:1443
+msgid "Max execution time"
+msgstr ""
+
+#. translators: %d: number of seconds.
+#: dist/admin.js:1444
+#, js-format
+msgid "%ds"
+msgstr ""
+
+#: dist/admin.js:1444
+msgid "No limit"
+msgstr ""
+
+#: dist/admin.js:1444
+#: dist/admin.js:2097
+msgid "What travels automatically"
+msgstr ""
+
+#: dist/admin.js:1444
+msgid "Categories and tags used by the selected content"
+msgstr ""
+
+#: dist/admin.js:1444
+#: dist/admin.js:2099
+msgid "Featured images and gallery attachments"
+msgstr ""
+
+#: dist/admin.js:1444
+msgid "Links between the items you selected"
+msgstr ""
+
+#: dist/admin.js:1444
+msgid "Export package"
+msgstr ""
+
+#: dist/admin.js:2077
+msgid "elapsed"
+msgstr ""
+
+#. translators: %s: remaining time, m:ss.
+#: dist/admin.js:2078
+#, js-format
+msgid "about %s left"
+msgstr ""
+
+#: dist/admin.js:2078
+#: dist/admin.js:2229
+msgid "Item"
+msgstr ""
+
+#: dist/admin.js:2078
+msgid "Getting started…"
+msgstr ""
+
+#: dist/admin.js:2078
+msgid "done"
+msgstr ""
+
+#: dist/admin.js:2078
+msgid "in progress"
+msgstr ""
+
+#: dist/admin.js:2078
+msgid "waiting"
+msgstr ""
+
+#: dist/admin.js:2078
+msgid "Keep this tab open until it finishes."
+msgstr ""
+
+#: dist/admin.js:2078
+msgid "Closing or reloading the tab, or letting your computer sleep, stops it. Large sites can take a while."
+msgstr ""
+
+#: dist/admin.js:2078
+msgid "What happened:"
+msgstr ""
+
+#: dist/admin.js:2078
+#: dist/admin.js:2477
+#: dist/admin.js:2481
+msgid "Try again"
+msgstr ""
+
+#: dist/admin.js:2078
+#: dist/admin.js:2225
+#: dist/admin.js:2316
+msgid "Images and files"
+msgstr ""
+
+#: dist/admin.js:2078
+#: dist/admin.js:2084
+msgid "Packing into the .zip"
+msgstr ""
+
+#. translators: 1: files packed, 2: files in this part.
+#: dist/admin.js:2081
+#, js-format
+msgid "%1$d/%2$d files"
+msgstr ""
+
+#. translators: %d: number of files in the package.
+#: dist/admin.js:2084
+#: dist/admin.js:2208
+#: dist/admin.js:2211
+#, js-format
+msgid "%d files"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Finding files"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Adding content and images"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Reconnecting links between them"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Rebuilding menus and categories"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Saving a way to undo this import"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Loading the database"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Unpacking files"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Putting your site in place"
+msgstr ""
+
+#: dist/admin.js:2084
+msgid "Writing the site into place. This part cannot be stopped."
+msgstr ""
+
+#: dist/admin.js:2089
+msgid "Module not found"
+msgstr ""
+
+#: dist/admin.js:2089
+msgid "This module isn’t available here. Its plugin may need to be activated."
+msgstr ""
+
+#: dist/admin.js:2089
+#: dist/admin.js:2493
+msgid "Back to export"
+msgstr ""
+
+#. translators: %s: module name.
+#: dist/admin.js:2090
+#, js-format
+msgid "Get ready to export %s"
+msgstr ""
+
+#. translators: %d: number of items.
+#: dist/admin.js:2091
+#, js-format
+msgid "%d items go into one package you can import on another site. Nothing on this site changes."
+msgstr ""
+
+#: dist/admin.js:2091
+#: dist/admin.js:2097
+#: dist/admin.js:2205
+#: dist/admin.js:2211
+msgid "Build package"
+msgstr ""
+
+#. translators: %s: module name.
+#: dist/admin.js:2092
+#, js-format
+msgid "Packing %s"
+msgstr ""
+
+#: dist/admin.js:2092
+msgid "Each item is copied into the package. Keep this tab open."
+msgstr ""
+
+#: dist/admin.js:2092
+#: dist/admin.js:2205
+msgid "Package ready"
+msgstr ""
+
+#. translators: 1: item count, 2: source name.
+#: dist/admin.js:2093
+#, js-format
+msgid "%1$d items from %2$s are in the file, ready to import on another site."
+msgstr ""
+
+#: dist/admin.js:2093
+#: dist/admin.js:2205
+msgid "Build stopped"
+msgstr ""
+
+#: dist/admin.js:2093
+msgid "The package was not written. Nothing on this site changed."
+msgstr ""
+
+#. translators: %d: items that could not be read.
+#: dist/admin.js:2094
+#, js-format
+msgid "%d items could not be read and were left out. Close this to see which ones. The package is still usable."
+msgstr ""
+
+#. translators: %d: items left out.
+#: dist/admin.js:2095
+#, js-format
+msgid "%d related items were left out because none of the content you selected links to them."
+msgstr ""
+
+#: dist/admin.js:2095
+#: dist/admin.js:2097
+#: dist/admin.js:2208
+#: dist/admin.js:2211
+#: dist/admin.js:2477
+#: dist/admin.js:2481
+msgid "Download package"
+msgstr ""
+
+#. translators: %s: module name.
+#: dist/admin.js:2096
+#, js-format
+msgid "Export from %s"
+msgstr ""
+
+#: dist/admin.js:2096
+msgid "Every content type is included until you uncheck it. Open one to pick single items."
+msgstr ""
+
+#: dist/admin.js:2096
+msgid "Limits"
+msgstr ""
+
+#: dist/admin.js:2096
+msgid "Maximum items in this package"
+msgstr ""
+
+#: dist/admin.js:2096
+msgid "Large exports are safer in smaller batches. On very large sites, use WP-CLI, which never times out."
+msgstr ""
+
+#. translators: 1: package name, 2: item count.
+#: dist/admin.js:2097
+#, js-format
+msgid "%1$s is ready — %2$d items."
+msgstr ""
+
+#: dist/admin.js:2097
+msgid "The package"
+msgstr ""
+
+#: dist/admin.js:2097
+msgid "View in History"
+msgstr ""
+
+#: dist/admin.js:2097
+msgid "This export"
+msgstr ""
+
+#: dist/admin.js:2097
+#: dist/admin.js:2477
+msgid "Module"
+msgstr ""
+
+#: dist/admin.js:2097
+msgid "Nothing selected"
+msgstr ""
+
+#: dist/admin.js:2097
+msgid "Maximum items"
+msgstr ""
+
+#: dist/admin.js:2097
+#: dist/admin.js:2480
+msgid "Package size"
+msgstr ""
+
+#: dist/admin.js:2097
+msgid "Building package…"
+msgstr ""
+
+#. translators: %s: dependent content types, e.g. "Trip packages".
+#: dist/admin.js:2098
+#, js-format
+msgid "%s that belong to the content you selected"
+msgstr ""
+
+#. translators: %s: taxonomy names, e.g. "Destination, Activities, Trip types".
+#: dist/admin.js:2099
+#, js-format
+msgid "%s used by the content you selected"
+msgstr ""
+
+#: dist/admin.js:2099
+msgid "Links between the items you selected, so a trip keeps its pricing and dates"
+msgstr ""
+
+#: dist/admin.js:2142
+msgid "This stopped before it finished. Start it again to try once more."
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Restore started. Keep this tab open until it finishes."
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Once replacing starts, it can’t be stopped. Stopping halfway would leave your site broken."
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Choose at least one part to restore."
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "From"
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Table prefix"
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "What to restore"
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Replaces what is on this site."
+msgstr ""
+
+#: dist/admin.js:2152
+#: dist/admin.js:2315
+msgid "Back"
+msgstr ""
+
+#: dist/admin.js:2152
+#: dist/admin.js:2202
+#: dist/admin.js:2315
+msgid "Your site"
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Replace this site?"
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "The parts below are replaced with the contents of the package. This can’t be undone. To go back, restore a different package."
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Replace this site"
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Restoring your site"
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Preparing files. Nothing on your site has been replaced yet. Keep this tab open."
+msgstr ""
+
+#: dist/admin.js:2152
+msgid "Site restored"
+msgstr ""
+
+#. translators: %d: number of items restored.
+#: dist/admin.js:2155
+#, js-format
+msgid "%d items restored. The previous files were moved aside rather than deleted — check the site before removing them."
+msgstr ""
+
+#: dist/admin.js:2155
+msgid "The restore stopped"
+msgstr ""
+
+#: dist/admin.js:2155
+msgid "It did not finish. History shows where it stopped. Start the restore again to try once more."
+msgstr ""
+
+#: dist/admin.js:2155
+#: dist/admin.js:2316
+msgid "View site"
+msgstr ""
+
+#: dist/admin.js:2202
+msgid "Get ready to export the whole site"
+msgstr ""
+
+#. translators: %s: estimated package size.
+#: dist/admin.js:2205
+#, js-format
+msgid "About %s goes into one package. Keep it as a backup of this site, or restore it on another one. Nothing on this site changes."
+msgstr ""
+
+#: dist/admin.js:2205
+msgid "Everything below goes into one package. Keep it as a backup of this site, or restore it on another one. Nothing on this site changes."
+msgstr ""
+
+#: dist/admin.js:2205
+msgid "Packing the whole site"
+msgstr ""
+
+#: dist/admin.js:2205
+msgid "Each file is copied into the package. Keep this tab open."
+msgstr ""
+
+#: dist/admin.js:2205
+msgid "Your whole site is in one file. To roll this site back later, restore it from History. Or restore it on another site."
+msgstr ""
+
+#: dist/admin.js:2205
+msgid "The package was not finished. Nothing on this site changed."
+msgstr ""
+
+#: dist/admin.js:2205
+msgid "Finding every file to include. Large sites can take a minute. Keep this tab open."
+msgstr ""
+
+#: dist/admin.js:2208
+msgid "What goes in the package"
+msgstr ""
+
+#: dist/admin.js:2208
+msgid "Uncheck anything you want to leave out."
+msgstr ""
+
+#: dist/admin.js:2208
+msgid "Moving to a different domain?"
+msgstr ""
+
+#: dist/admin.js:2208
+msgid "Nothing to set here. When you restore this package on another site, Transtrix updates every link to that site’s address, including links saved inside theme and plugin settings."
+msgstr ""
+
+#: dist/admin.js:2208
+msgid "Your package is ready"
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "It also stays in History, so you can download it later."
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "Estimated size"
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "Package"
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "One .zip, restorable from the Import tab."
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "One .zip, restorable from the Import tab. The exact size is reported when it is built."
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "Nothing on this site is modified."
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "Measuring…"
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "Estimate size first"
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "What this mode is for"
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "Moving or backing up an entire site in one file."
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "There is no preview and no undo. Restoring replaces what is on the other site."
+msgstr ""
+
+#: dist/admin.js:2211
+msgid "To move only some content, use Selected content, which previews every change first."
+msgstr ""
+
+#: dist/admin.js:2223
+msgid "This package can’t be imported here yet."
+msgstr ""
+
+#. translators: %s: comma-separated content type names.
+#: dist/admin.js:2224
+#, js-format
+msgid "Or import everything else and leave out: %s."
+msgstr ""
+
+#. translators: %s: comma-separated content type names.
+#: dist/admin.js:2225
+#, js-format
+msgid "Left out: %s."
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "This site has no place to store them, so they are not imported. Everything else is."
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Will be added"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Replaced"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Already here, will be overwritten"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "No change"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Already here, left as is"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Broken links"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Links that point nowhere"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Reused if already uploaded here"
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Some links point to content that is missing from both sites."
+msgstr ""
+
+#: dist/admin.js:2225
+msgid "Keeping them would point to unrelated content on this site, so they are removed instead. The report names each one."
+msgstr ""
+
+#. translators: %s: comma-separated list of ids.
+#: dist/admin.js:2228
+#, js-format
+msgid "missing: %s"
+msgstr ""
+
+#: dist/admin.js:2228
+msgid "Show fewer"
+msgstr ""
+
+#. translators: %d: number of broken links.
+#: dist/admin.js:2229
+#, js-format
+msgid "Show all %d"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Listed below by name"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Nothing failed"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "What failed"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Each row says what failed and why."
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Why"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Effect on the site"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Import undone."
+msgstr ""
+
+#: dist/admin.js:2229
+#: dist/admin.js:2493
+msgid "Keep what is already here (recommended)"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Items that already exist stay exactly as they are. Only new items are added."
+msgstr ""
+
+#: dist/admin.js:2229
+#: dist/admin.js:2493
+msgid "Replace with the package version"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Items that already exist are overwritten. Edits made on this site to those items are lost."
+msgstr ""
+
+#: dist/admin.js:2229
+#: dist/admin.js:2493
+msgid "Add everything as a copy"
+msgstr ""
+
+#: dist/admin.js:2229
+msgid "Nothing is overwritten, but items that already exist will appear twice."
+msgstr ""
+
+#: dist/admin.js:2313
+msgid "Checking it against this site…"
+msgstr ""
+
+#. translators: %d: percent uploaded.
+#: dist/admin.js:2314
+#, js-format
+msgid "Uploading your package… %d%%"
+msgstr ""
+
+#: dist/admin.js:2314
+msgid "Uploading your package…"
+msgstr ""
+
+#. translators: 1: bytes sent, 2: file size.
+#: dist/admin.js:2315
+#, js-format
+msgid "%1$s of %2$s sent. Keep this tab open. Nothing on this site is changed yet."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Nothing on this site is changed yet."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Upload progress"
+msgstr ""
+
+#: dist/admin.js:2315
+#: dist/admin.js:2493
+msgid "If an item is already on this site"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "What this import will do"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "The import stopped"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "It did not finish. History shows what was added, and you can undo it from there."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "This package could not be read"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Nothing on this site has changed. Check that the file is a .zip built by Transtrix."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "A .zip built by Transtrix. Uploading changes nothing on this site."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Report"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "What actually happened, including what did not work."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Import another package"
+msgstr ""
+
+#: dist/admin.js:2315
+#: dist/admin.js:2316
+#: dist/admin.js:2481
+msgid "Undo this import"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "How an import runs"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Read"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid ". The package is checked against this site’s plugins and versions."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Preview"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid ". What will be created, updated and left alone, before anything happens."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Write"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid ". Content is added, then links between items are updated to match this site."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid ". Including whatever failed, by name and reason."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "How existing items were found"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Matching by title is the least reliable, so it is only ever used as a last resort."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Safe to try"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "You can undo this import from History at any time."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Nothing already on this site is deleted."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Get ready to import"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Choose what happens to items already on this site, then check what will change. Nothing changes until you run the import."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Continue without them"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Run import"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Importing your package"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Each item is added to this site. Keep this tab open."
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Import finished, with some problems"
+msgstr ""
+
+#: dist/admin.js:2315
+msgid "Import complete"
+msgstr ""
+
+#. translators: %d: items that failed.
+#: dist/admin.js:2316
+#, js-format
+msgid "%d items could not be added. The report lists each one and why."
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "Everything was added. You can start making it your own."
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "New items"
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "Items replaced"
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "Items left as they are"
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "Added"
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "Left as is"
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "Demo images may only be licensed for personal use. Replace them with your own before your site goes live."
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "See full report"
+msgstr ""
+
+#: dist/admin.js:2316
+msgid "Changed your mind?"
+msgstr ""
+
+#: dist/admin.js:2316
+#: dist/admin.js:2480
+msgid "Undo this import?"
+msgstr ""
+
+#: dist/admin.js:2316
+#: dist/admin.js:2480
+msgid "Undo import"
+msgstr ""
+
+#: dist/admin.js:2316
+#: dist/admin.js:2480
+msgid "Everything this import created is deleted and everything it changed is restored. Anything you have edited since will be lost. This cannot be undone."
+msgstr ""
+
+#: dist/admin.js:2468
+msgid "Import deleted."
+msgstr ""
+
+#: dist/admin.js:2468
+msgid "Export deleted."
+msgstr ""
+
+#: dist/admin.js:2468
+msgid "Stopped. You can delete it now."
+msgstr ""
+
+#. translators: 1: items not deleted, 2: items selected.
+#: dist/admin.js:2471
+#, js-format
+msgid "%1$d of %2$d could not be deleted."
+msgstr ""
+
+#. translators: %d: number of items deleted.
+#: dist/admin.js:2474
+#, js-format
+msgid "%d item deleted."
+msgid_plural "%d items deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: dist/admin.js:2474
+#: dist/admin.js:2481
+msgid "Restore this site"
+msgstr ""
+
+#: dist/admin.js:2474
+#: dist/admin.js:2481
+msgid "Import package"
+msgstr ""
+
+#: dist/admin.js:2474
+msgid "No exports or imports yet"
+msgstr ""
+
+#: dist/admin.js:2474
+msgid "Exports and imports appear here, including ones started from WP-CLI."
+msgstr ""
+
+#: dist/admin.js:2474
+msgid "Select all"
+msgstr ""
+
+#. translators: 1: what ran, 2: when it started.
+#: dist/admin.js:2477
+#, js-format
+msgid "Select %1$s from %2$s"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Show only this source"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "What ran"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "When"
+msgstr ""
+
+#: dist/admin.js:2477
+#: dist/admin.js:2480
+msgid "Result"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Actions"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "View details"
+msgstr ""
+
+#: dist/admin.js:2477
+#: dist/admin.js:2480
+msgid "Delete"
+msgstr ""
+
+#: dist/admin.js:2477
+#: dist/admin.js:2480
+msgid "Stop"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Every export and import keeps its report, so you can see exactly what changed. Imports can be undone later. Entire site exports also work as backups. Open one to download it or restore this site."
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Activity"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "The 20 most recent."
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Bulk actions"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Choose an action"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Apply"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Show"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "All activity"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Exports"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Imports"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Uploads"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Any result"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Search"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Module or package…"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Loading activity…"
+msgstr ""
+
+#: dist/admin.js:2477
+msgid "Nothing matches those filters."
+msgstr ""
+
+#. translators: %d: number of selected items.
+#: dist/admin.js:2480
+#, js-format
+msgid "Delete %d item?"
+msgid_plural "Delete %d items?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: dist/admin.js:2480
+msgid "Deleting…"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "They are removed from History, and any package or uploaded file they kept is deleted from this site. Download anything you still need first. This cannot be undone."
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Delete this import?"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Delete this upload?"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Delete this export?"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "It is removed from History and the uploaded file is deleted from this site. To import it later, upload it again. This cannot be undone."
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "It is removed from History and its package file is deleted from this site. Download it first if you still need it. This cannot be undone."
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "It is removed from History. This cannot be undone."
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Stop this?"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Stopping…"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Use this when the page that started it was closed. If it is still open in another tab, it stops there too. Nothing on this site is changed, and anything it had prepared is deleted."
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Undoing…"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Content"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Started"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Finished"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "File name"
+msgstr ""
+
+#: dist/admin.js:2480
+#: dist/admin.js:2481
+msgid "Stored at"
+msgstr ""
+
+#: dist/admin.js:2480
+msgid "Uploaded"
+msgstr ""
+
+#. translators: 1: bytes received, 2: file size.
+#: dist/admin.js:2481
+#, js-format
+msgid "%1$s of %2$s"
+msgstr ""
+
+#: dist/admin.js:2481
+msgid "Deleted from this site"
+msgstr ""
+
+#: dist/admin.js:2481
+msgid "This package is stored on this site. If the server fails, it goes too, so download a copy and keep it somewhere else."
+msgstr ""
+
+#. translators: %d: number of items left out.
+#: dist/admin.js:2484
+#, js-format
+msgid "Left out (%d)"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Settings saved."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Defaults"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Starting values for every new export and import. Each one can override them."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Keeping what is already here is the only choice that can’t overwrite someone’s work."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Storage"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Days you can undo an import"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "After this many days, an import can no longer be undone."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Package folder"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Packages can include unpublished content. Make sure visitors can’t browse this folder."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Entire site packages to keep"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Older ones are deleted from this site once a day. Their reports stay in History."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Access"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Who can import and export"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Importing can create and change any content on this site. Only allow editors if you trust them with that."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Administrators only"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Editors and administrators"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "On uninstall"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Delete packages, reports and undo data"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Off by default, so deleting the plugin doesn’t delete your backups."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Remove Transtrix IDs from content"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Transtrix adds an ID to each item so it can recognise it on other sites. Without them, future imports can’t reliably find items that already exist."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Saving…"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Save changes"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Discard changes"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "WP-CLI"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "On very large sites, use WP-CLI. Browser requests can time out, even in small batches."
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "Nothing here"
+msgstr ""
+
+#: dist/admin.js:2493
+msgid "This page doesn’t exist."
+msgstr ""

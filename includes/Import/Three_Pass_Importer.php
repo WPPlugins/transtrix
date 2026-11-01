@@ -1,0 +1,946 @@
+<?php
+/**
+ * Create, then remap, then link.
+ *
+ * @package Transtrix
+ */
+
+namespace Transtrix\Import;
+
+use Transtrix\Contracts\Module;
+use Transtrix\Media\Media_Importer;
+use Transtrix\Package\Package_Reader;
+use Transtrix\Reference\Block_Reference_Walker;
+use Transtrix\Reference\Hint_Path;
+use Transtrix\Reference\Id_Map;
+use Transtrix\Reference\Reference_Hint;
+use Transtrix\Reference\Reference_Walker;
+use Transtrix\Result\Dry_Run_Result;
+use Transtrix\Result\Report;
+use Transtrix\Runner\Job;
+use Transtrix\Runner\Job_Cancelled;
+use Transtrix\Runner\Job_Store;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The import engine.
+ *
+ * Invariant A2: three passes, never fewer. Pass 1 creates every object so the
+ * id map is complete; pass 2 rewrites references against that complete map;
+ * pass 3 links structure. A single-pass import cannot avoid writing an id for
+ * an object that does not exist yet, which is the bug this product exists to
+ * fix. Collapsing these passes is a STOP condition, not an optimisation.
+ */
+class Three_Pass_Importer {
+
+	/**
+	 * The validated package.
+	 *
+	 * @var Package_Reader
+	 */
+	private $package;
+
+	/**
+	 * The module whose reference hints apply.
+	 *
+	 * @var Module
+	 */
+	private $module;
+
+	/**
+	 * The conflict strategy.
+	 *
+	 * @var Conflict_Resolver
+	 */
+	private $resolver;
+
+	/**
+	 * The job being run.
+	 *
+	 * @var Job
+	 */
+	private $job;
+
+	/**
+	 * Old id => new id.
+	 *
+	 * @var Id_Map
+	 */
+	private $map;
+
+	/**
+	 * What this run changed, so it can be undone.
+	 *
+	 * @var Restore_Point
+	 */
+	private $restore;
+
+	/**
+	 * Meta held back from pass 1, keyed by new post id.
+	 *
+	 * @var array<int,array<string,mixed>>
+	 */
+	private $held_meta = array();
+
+	/**
+	 * Records that reached pass 2, keyed by new post id.
+	 *
+	 * @var array<int,array<string,mixed>>
+	 */
+	private $imported = array();
+
+	/**
+	 * Taxonomies the package uses that this site does not register.
+	 *
+	 * @var array<string,bool>
+	 */
+	private $missing_taxonomies = array();
+
+	/**
+	 * Who may write what: (array $postarr, int $existing_id) => bool.
+	 * Null lets everything through, which is what an operator at the CLI gets.
+	 *
+	 * @var callable|null
+	 */
+	private $can_write;
+
+	/**
+	 * Whether records of a type this site does not register are left out
+	 * instead of blocking the import.
+	 *
+	 * @var bool
+	 */
+	private $skip_missing;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Package_Reader    $package      A validated package.
+	 * @param Module            $module       The module whose hints apply.
+	 * @param Conflict_Resolver $resolver     Conflict strategy.
+	 * @param Job               $job          The job being run.
+	 * @param callable|null     $can_write    Per-object write check, or null to allow all.
+	 * @param bool              $skip_missing Leave out types this site does not register.
+	 */
+	public function __construct( Package_Reader $package, Module $module, Conflict_Resolver $resolver, Job $job, ?callable $can_write = null, bool $skip_missing = false ) {
+		$this->can_write    = $can_write;
+		$this->skip_missing = $skip_missing;
+		$this->package      = $package;
+		$this->module       = $module;
+		$this->resolver     = $resolver;
+		$this->job          = $job;
+		$this->map          = new Id_Map();
+		$this->restore      = new Restore_Point( $job->id() );
+	}
+
+	/**
+	 * Report what the import would do, writing nothing.
+	 *
+	 * @return Dry_Run_Result
+	 */
+	public function dry_run(): Dry_Run_Result {
+		$result = new Dry_Run_Result();
+
+		foreach ( $this->blockers() as $blocker ) {
+			$result->add_blocker( $blocker );
+		}
+
+		// Offer to leave the missing types out only when that alone unblocks it.
+		if ( ! $this->skip_missing && array() !== $result->blockers() && array() === $this->find_blockers( true ) ) {
+			$result->set_skippable( $this->missing_types() );
+		}
+
+		$media    = $this->package->media();
+		$posts    = $this->posts();
+		$in_scope = $this->ids_in_package( $posts, $media );
+
+		for ( $i = count( $media ); $i > 0; $i-- ) {
+			$result->add( 'media' );
+		}
+
+		for ( $i = $this->module->payload_preview( $this->package->payload() ); $i > 0; $i-- ) {
+			$result->add( 'create' );
+		}
+
+		foreach ( $posts as $record ) {
+			$decision = $this->resolver->resolve( $record );
+
+			$result->add( 'update' === $decision['action'] ? 'update' : ( 'skip' === $decision['action'] ? 'skip' : 'create' ) );
+
+			if ( 'skip' === $decision['action'] ) {
+				continue;
+			}
+
+			$result->add_unresolved( $this->label( $record ), $this->unresolvable_ids( $record, $in_scope ) );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Run the import.
+	 *
+	 * @return Report
+	 * @throws Job_Cancelled When the job is cancelled mid-run; writes so far are rolled back.
+	 */
+	public function run(): Report {
+		$report = new Report();
+
+		// An import never emails anyone. Creating a booking or an order fires
+		// the same hooks a real checkout does, and a customer must not get a
+		// receipt for a purchase they made years ago on another site.
+		add_filter( 'pre_wp_mail', '__return_false', PHP_INT_MAX );
+		// Nor does it tell anyone else: WooCommerce webhooks carry the whole
+		// order, and deferred emails would go out after the filter above is gone.
+		add_filter( 'woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX );
+		add_filter( 'woocommerce_defer_transactional_emails', '__return_false', PHP_INT_MAX );
+
+		$payload = $this->package->payload();
+
+		if ( $this->skip_missing && array() !== $this->missing_types() ) {
+			$report->add_warning(
+				$this->module->label(),
+				sprintf(
+					/* translators: %s: comma-separated content type names. */
+					__( 'Not imported, because this site has no place to store them: %s.', 'transtrix' ),
+					implode( ', ', $this->missing_types() )
+				)
+			);
+		}
+
+		if ( ! $this->may_write_site() && array() !== array_filter( $payload ) ) {
+			$payload = array();
+			$report->add_warning(
+				$this->module->label(),
+				__( 'Orders, customers and store settings in this package were not imported. Only an administrator can import them.', 'transtrix' )
+			);
+		}
+
+		// Term counts once at the end, not after every post: each recount is a
+		// query per term, and an import assigns thousands of terms.
+		wp_defer_term_counting( true );
+
+		try {
+			$this->phase( 'create' );
+			$this->module->before_import( $this->job, $payload );
+			$this->pass_one_create( $report );
+			$this->phase( 'remap' );
+			$this->pass_two_remap( $report );
+			$this->phase( 'link' );
+			$this->pass_three_link();
+			$this->job->set_state( 'imported_ids', array_keys( $this->imported ) );
+			$this->phase( 'payload' );
+			$this->module->import_payload( $this->job, $payload, $this->map, $this->restore, $report );
+		} catch ( Job_Cancelled $cancelled ) {
+			// The page closed mid-import: undo what was written so far.
+			$this->restore->rollback( $this->module );
+
+			throw $cancelled;
+		} finally {
+			wp_defer_term_counting( false );
+			remove_filter( 'pre_wp_mail', '__return_false', PHP_INT_MAX );
+			remove_filter( 'woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX );
+			remove_filter( 'woocommerce_defer_transactional_emails', '__return_false', PHP_INT_MAX );
+		}
+		$this->report_missing_taxonomies( $report );
+
+		$this->phase( 'restore-point' );
+		$this->restore->save();
+		$this->job->set_state( 'restore_point', $this->job->id() );
+		// after_import() needs to know what was written: a plugin that caches
+		// per object (WooCommerce caches a product's type) cached it in pass
+		// one, before the terms that decide it were linked in pass three.
+		$this->job->set_state( 'imported_ids', array_keys( $this->imported ) );
+		$this->module->after_import( $this->job, $report );
+
+		return $report;
+	}
+
+	/**
+	 * Why this site cannot take the package, before anything is written.
+	 *
+	 * A post of an unregistered type still inserts — WordPress does not check —
+	 * and leaves rows nothing on the site can show, edit or delete. So a
+	 * missing plugin is a stop, not a warning.
+	 *
+	 * @return string[] Sentences a site owner can act on. Empty when the import may run.
+	 */
+	public function blockers(): array {
+		return $this->find_blockers( $this->skip_missing );
+	}
+
+	/**
+	 * Package types this site does not register.
+	 *
+	 * @return string[]
+	 */
+	public function missing_types(): array {
+		$missing = array();
+
+		foreach ( $this->package->posts() as $record ) {
+			$type = isset( $record['post_type'] ) ? (string) $record['post_type'] : '';
+
+			if ( '' !== $type && ! post_type_exists( $type ) ) {
+				$missing[ $type ] = true;
+			}
+		}
+
+		return array_keys( $missing );
+	}
+
+	/**
+	 * The package's records this run will import.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function posts(): array {
+		if ( ! $this->skip_missing ) {
+			return $this->package->posts();
+		}
+
+		$missing = $this->missing_types();
+
+		return array_values(
+			array_filter(
+				$this->package->posts(),
+				static function ( $record ) use ( $missing ) {
+					return ! in_array( (string) ( $record['post_type'] ?? '' ), $missing, true );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Blockers, with or without the types this site does not register.
+	 *
+	 * @param bool $skip_missing Whether records of a missing type are left out.
+	 * @return string[]
+	 */
+	private function find_blockers( bool $skip_missing ): array {
+		$blockers = array();
+
+		if ( ! $this->module->is_available() ) {
+			$blockers[] = sprintf(
+				/* translators: %s: plugin or module name, e.g. WooCommerce. */
+				__( 'This package needs %s, which is not active on this site. Install and activate it, then import again. Nothing has been changed.', 'transtrix' ),
+				$this->module->label()
+			);
+
+			// The rest would only restate the same cause type by type.
+			return $blockers;
+		}
+
+		$missing = array();
+		$foreign = array();
+		$allowed = array_diff(
+			array_merge( $this->module->post_types(), $this->module->dependent_post_types() ),
+			$this->module->excluded_post_types()
+		);
+
+		foreach ( $this->package->posts() as $record ) {
+			$type = isset( $record['post_type'] ) ? (string) $record['post_type'] : '';
+
+			// Left out records are never written, so they cannot block.
+			if ( $skip_missing && '' !== $type && ! post_type_exists( $type ) ) {
+				continue;
+			}
+
+			if ( '' !== $type && ! post_type_exists( $type ) ) {
+				$missing[ $type ] = true;
+			}
+
+			if ( ! in_array( $type, $allowed, true ) ) {
+				$foreign[ '' === $type ? 'post' : $type ] = true;
+			}
+		}
+
+		// A package is only trusted to write the types its module owns. Anything
+		// else — templates, global styles, orders — came from a crafted file.
+		if ( array() !== $foreign ) {
+			$blockers[] = sprintf(
+				/* translators: %s: comma-separated content type names. */
+				__( 'This package contains content types it is not allowed to import: %s. Nothing has been changed.', 'transtrix' ),
+				implode( ', ', array_keys( $foreign ) )
+			);
+		}
+
+		if ( array() !== $missing ) {
+			$blockers[] = sprintf(
+				/* translators: %s: comma-separated content type names. */
+				__( 'This site has no place to store these content types: %s. Activate the plugin that adds them, then import again. Nothing has been changed.', 'transtrix' ),
+				implode( ', ', array_keys( $missing ) )
+			);
+		}
+
+		return array_merge( $blockers, $this->module->import_blockers() );
+	}
+
+	/**
+	 * Record which pass is running, so a client polling the job can show it.
+	 *
+	 * @param string $phase Phase slug.
+	 * @return void
+	 */
+	private function phase( string $phase ): void {
+		Job_Cancelled::check( $this->job->id() );
+
+		Job_Store::update( $this->job->id(), array( 'phase' => $phase ) );
+	}
+
+	/**
+	 * The restore point for this run.
+	 *
+	 * @return Restore_Point
+	 */
+	public function restore_point(): Restore_Point {
+		return $this->restore;
+	}
+
+	/**
+	 * The id map this run built.
+	 *
+	 * @return Id_Map
+	 */
+	public function id_map(): Id_Map {
+		return $this->map;
+	}
+
+	/**
+	 * Pass 1 — create media, terms and posts. No references are written yet.
+	 *
+	 * @param Report $report Outcome report.
+	 * @return void
+	 */
+	private function pass_one_create( Report $report ): void {
+		$this->merge_shared_settings();
+		$this->create_standalone_terms();
+
+		// Held to the importing user's caps: no media for an account that cannot upload files.
+		if ( null === $this->can_write || current_user_can( 'upload_files' ) ) {
+			( new Media_Importer( $this->package->work_dir() ) )
+				->import( $this->package->media(), $this->map, $report, $this->restore );
+		} elseif ( array() !== $this->package->media() ) {
+			$report->add_warning( __( 'Media', 'transtrix' ), __( 'Images and files were left out: your account cannot upload files.', 'transtrix' ) );
+		}
+
+		foreach ( $this->posts() as $record ) {
+			Job_Cancelled::check( $this->job->id() );
+
+			$this->create_terms( $record );
+
+			$decision = $this->resolver->resolve( $record );
+			$old_id   = isset( $record['id'] ) ? (int) $record['id'] : 0;
+
+			if ( 'skip' === $decision['action'] ) {
+				$this->map->add( Reference_Hint::TYPE_POST, $old_id, (int) $decision['existing_id'] );
+				$report->add_skipped();
+				continue;
+			}
+
+			$postarr = array(
+				'post_type'     => (string) ( $record['post_type'] ?? 'post' ),
+				'post_title'    => (string) ( $record['post_title'] ?? '' ),
+				'post_name'     => (string) ( $record['post_name'] ?? '' ),
+				'post_status'   => (string) ( $record['post_status'] ?? 'draft' ),
+				'post_content'  => (string) ( $record['post_content'] ?? '' ),
+				'post_excerpt'  => (string) ( $record['post_excerpt'] ?? '' ),
+				'post_date_gmt' => (string) ( $record['post_date_gmt'] ?? '' ),
+				// Parent, menu order and terms are pass 3. Meta is pass 2.
+				'post_parent'   => 0,
+			);
+
+			$existing_id = 'update' === $decision['action'] ? (int) $decision['existing_id'] : 0;
+
+			if ( null !== $this->can_write && ! call_user_func( $this->can_write, $postarr, $existing_id ) ) {
+				$report->add_failure( $this->label( $record ), __( 'You are not allowed to create or change this item.', 'transtrix' ) );
+				continue;
+			}
+
+			if ( 'update' === $decision['action'] ) {
+				$this->restore->record_updated_post( (int) $decision['existing_id'] );
+				$postarr['ID'] = (int) $decision['existing_id'];
+				$new_id        = wp_update_post( wp_slash( $postarr ), true );
+			} else {
+				// The source slug travels, so a second import of the same package
+				// recognises what it already created — the resolver matches on slug.
+				// create-new is the one strategy that wants a fresh one, since a
+				// deliberate duplicate must not collide with its original.
+				if ( Conflict_Resolver::CREATE_NEW === $this->resolver->strategy() ) {
+					unset( $postarr['post_name'] );
+				}
+
+				$new_id = wp_insert_post( wp_slash( $postarr ), true );
+			}
+
+			if ( is_wp_error( $new_id ) ) {
+				$report->add_failure( $this->label( $record ), $new_id->get_error_message() );
+				continue;
+			}
+
+			$new_id = (int) $new_id;
+
+			if ( 'update' === $decision['action'] ) {
+				$report->add_updated();
+			} else {
+				$this->restore->record_created_post( $new_id );
+				$report->add_created();
+			}
+
+			$this->map->add( Reference_Hint::TYPE_POST, $old_id, $new_id );
+			$this->held_meta[ $new_id ] = isset( $record['meta'] ) && is_array( $record['meta'] ) ? $record['meta'] : array();
+			$this->imported[ $new_id ]  = $record;
+		}
+	}
+
+	/**
+	 * Pass 2 — rewrite every reference against the now-complete map.
+	 *
+	 * @param Report $report Outcome report.
+	 * @return void
+	 */
+	private function pass_two_remap( Report $report ): void {
+		$walker = new Reference_Walker();
+		$blocks = new Block_Reference_Walker();
+		$map    = $this->map;
+		$hints  = $this->module->reference_hints();
+
+		// Hint keys may address a path inside a value, so they are grouped by the
+		// meta key they start with: one meta value can carry more than one
+		// reference in different places.
+		$by_key = array();
+
+		foreach ( $hints as $hint_key => $notation ) {
+			$parsed = Hint_Path::split( (string) $hint_key );
+			$hint   = Reference_Hint::from( (string) $notation );
+
+			if ( $hint instanceof Reference_Hint ) {
+				$by_key[ $parsed['key'] ][] = array(
+					'segments' => $parsed['segments'],
+					'hint'     => $hint,
+				);
+			}
+		}
+
+		foreach ( $this->held_meta as $new_id => $meta ) {
+			foreach ( $meta as $key => $values ) {
+				if ( self::is_protected_meta( (string) $key ) ) {
+					continue;
+				}
+
+				// Hidden (_-prefixed) meta skips the content filters. A user who may
+				// not post unfiltered HTML (an editor on multisite) only writes it
+				// where WordPress itself would let them.
+				if ( null !== $this->can_write && ! current_user_can( 'unfiltered_html' ) && '_thumbnail_id' !== $key
+					&& \is_protected_meta( (string) $key, 'post' ) && ! current_user_can( 'edit_post_meta', $new_id, (string) $key ) ) {
+					$report->add_warning(
+						$this->label( $this->imported[ $new_id ] ) . ' › ' . $key,
+						__( 'This hidden field was left out: only an administrator can import it.', 'transtrix' )
+					);
+					continue;
+				}
+
+				$rules = isset( $by_key[ $key ] ) ? $by_key[ $key ] : array();
+
+				delete_post_meta( $new_id, (string) $key );
+
+				foreach ( (array) $values as $value ) {
+					$unresolved = array();
+
+					// More than one rule can apply to one meta key, so they are
+					// collected into a single failure rather than one per rule.
+					foreach ( $rules as $rule ) {
+						$value = Hint_Path::rewrite_at(
+							$value,
+							$rule['segments'],
+							static function ( $leaf ) use ( $walker, $rule, $map, &$unresolved ) {
+								$rewritten = $walker->rewrite( $leaf, $rule['hint'], $map );
+
+								if ( $rule['hint']->reports_unresolved() ) {
+									$unresolved = array_merge( $unresolved, $rewritten['unresolved'] );
+								}
+
+								return $rewritten['value'];
+							}
+						);
+					}
+
+					if ( array() !== $unresolved ) {
+						// A warning, not a failure: the object is written and
+						// stands. Only the link to something the package does
+						// not contain could not be followed.
+						$report->add_warning(
+							$this->label( $this->imported[ $new_id ] ) . ' › ' . $key,
+							sprintf(
+								/* translators: %s: comma-separated list of ids. */
+								__( 'These linked items could not be found: %s', 'transtrix' ),
+								implode( ', ', array_unique( $unresolved ) )
+							)
+						);
+					}
+
+					add_post_meta( $new_id, (string) $key, wp_slash( $value ) );
+				}
+			}
+
+			$record  = $this->imported[ $new_id ];
+			$content = (string) ( $record['post_content'] ?? '' );
+
+			if ( '' === $content ) {
+				continue;
+			}
+
+			$rewritten = $blocks->rewrite( $content, $this->map );
+
+			if ( $rewritten['value'] !== $content ) {
+				wp_update_post(
+					array(
+						'ID'           => $new_id,
+						'post_content' => wp_slash( $rewritten['value'] ),
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * Pass 3 — parents, menu order and taxonomy assignment.
+	 *
+	 * @return void
+	 */
+	private function pass_three_link(): void {
+		foreach ( $this->imported as $new_id => $record ) {
+			$old_parent = isset( $record['post_parent'] ) ? (int) $record['post_parent'] : 0;
+			$new_parent = $old_parent > 0 ? $this->map->get( Reference_Hint::TYPE_POST, $old_parent ) : null;
+
+			wp_update_post(
+				array(
+					'ID'          => $new_id,
+					'post_parent' => null === $new_parent ? 0 : $new_parent,
+					'menu_order'  => isset( $record['menu_order'] ) ? (int) $record['menu_order'] : 0,
+				)
+			);
+
+			foreach ( isset( $record['terms'] ) && is_array( $record['terms'] ) ? $record['terms'] : array() as $taxonomy => $terms ) {
+				$taxonomy = (string) $taxonomy;
+
+				if ( ! taxonomy_exists( $taxonomy ) || ! $this->may_use_taxonomy( $taxonomy, 'assign_terms' ) ) {
+					continue;
+				}
+
+				// By id, and only terms pass 1 created or found: a slug would let
+				// wp_set_object_terms() create terms no restore point records.
+				$term_ids = array();
+
+				foreach ( (array) $terms as $term ) {
+					$found = isset( $term['slug'] ) && '' !== $term['slug'] ? get_term_by( 'slug', (string) $term['slug'], $taxonomy ) : false;
+
+					if ( $found instanceof \WP_Term ) {
+						$term_ids[] = (int) $found->term_id;
+					}
+				}
+
+				if ( array() !== $term_ids ) {
+					wp_set_object_terms( $new_id, $term_ids, $taxonomy, false );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Add the global definitions the package's posts are keyed by.
+	 *
+	 * Only what the target lacks: a key it already has keeps its value, so an
+	 * import never rewrites this site's own settings.
+	 *
+	 * @return void
+	 */
+	private function merge_shared_settings(): void {
+		if ( ! $this->may_write_site() ) {
+			return;
+		}
+
+		$allowed = $this->module->shared_settings();
+
+		foreach ( $this->package->settings() as $option => $carried ) {
+			// The package names options; only the ones this module declares
+			// are ever written.
+			if ( ! isset( $allowed[ $option ] ) || ! is_array( $carried ) ) {
+				continue;
+			}
+
+			$current  = get_option( (string) $option );
+			$existed  = false !== $current;
+			$autoload = $existed ? null : false;
+			$current  = is_array( $current ) ? $current : array();
+			$merged   = $current;
+
+			foreach ( (array) $allowed[ $option ] as $key ) {
+				if ( isset( $carried[ $key ] ) ) {
+					$merged[ $key ] = self::fill_missing( $current[ $key ] ?? null, $carried[ $key ] );
+				}
+			}
+
+			if ( $merged !== $current ) {
+				$this->restore->record_option_change( (string) $option, $current, $merged, $existed );
+				update_option( (string) $option, $merged, $autoload );
+			}
+		}
+	}
+
+	/**
+	 * Fill what $target lacks from $source, recursively. $target always wins.
+	 *
+	 * Lists are unioned by value rather than by index, so two sites' lists
+	 * of sleep modes combine instead of one overwriting the other's slots.
+	 *
+	 * @param mixed $target The local value.
+	 * @param mixed $source The carried value.
+	 * @return mixed
+	 */
+	private static function fill_missing( $target, $source ) {
+		if ( null === $target ) {
+			return $source;
+		}
+
+		if ( ! is_array( $target ) || ! is_array( $source ) ) {
+			return $target;
+		}
+
+		if ( wp_is_numeric_array( $target ) && wp_is_numeric_array( $source ) && array_keys( $source ) === range( 0, count( $source ) - 1 ) ) {
+			foreach ( $source as $item ) {
+				if ( ! in_array( $item, $target, false ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.FoundNonStrictFalse -- loose on purpose: '1' and 1 are the same entry.
+					$target[] = $item;
+				}
+			}
+
+			return $target;
+		}
+
+		foreach ( $source as $key => $item ) {
+			$target[ $key ] = self::fill_missing( $target[ $key ] ?? null, $item );
+		}
+
+		return $target;
+	}
+
+	/**
+	 * Report every taxonomy the package needed that this site does not have.
+	 *
+	 * @param Report $report Outcome report.
+	 * @return void
+	 */
+	private function report_missing_taxonomies( Report $report ): void {
+		foreach ( array_keys( $this->missing_taxonomies ) as $taxonomy ) {
+			$report->add_warning(
+				(string) $taxonomy,
+				__( 'This site has no place for these categories, so they were not added. Activate the plugin that adds them, then import again.', 'transtrix' )
+			);
+		}
+	}
+
+	/**
+	 * Create any term a record needs, parents first.
+	 *
+	 * Terms travel by slug, so a term assigned to a post needs no remapping —
+	 * but a term named by id inside a meta value does, and it is attached to
+	 * nothing, so it arrives in its own list rather than on a record. They are
+	 * created before anything else so the id map is complete when pass 2 runs.
+	 *
+	 * @return void
+	 */
+	private function create_standalone_terms(): void {
+		foreach ( $this->package->terms() as $term ) {
+			if ( ! is_array( $term ) ) {
+				continue;
+			}
+
+			$taxonomy = isset( $term['taxonomy'] ) ? (string) $term['taxonomy'] : '';
+
+			if ( '' === $taxonomy ) {
+				continue;
+			}
+
+			$this->create_term( $taxonomy, $term );
+		}
+	}
+
+	/**
+	 * Create one term, or map an existing one, recording old id => new id.
+	 *
+	 * @param string              $taxonomy Taxonomy name.
+	 * @param array<string,mixed> $term     One term entry.
+	 * @return void
+	 */
+	private function create_term( string $taxonomy, array $term ): void {
+		if ( ! taxonomy_exists( $taxonomy ) ) {
+			// Silence here is how a plugin's runtime taxonomy disappears on
+			// the target site. Say so instead.
+			$this->missing_taxonomies[ $taxonomy ] = true;
+			return;
+		}
+
+		if ( ! $this->may_use_taxonomy( $taxonomy, 'edit_terms' ) ) {
+			return;
+		}
+
+		$slug   = isset( $term['slug'] ) ? (string) $term['slug'] : '';
+		$old_id = isset( $term['id'] ) ? (int) $term['id'] : 0;
+
+		if ( '' === $slug ) {
+			return;
+		}
+
+		$existing = get_term_by( 'slug', $slug, $taxonomy );
+
+		if ( $existing instanceof \WP_Term ) {
+			// Already here under the same slug. It is still a mapping: meta
+			// that referenced this term by its source id has to end up
+			// pointing at the local one.
+			$this->map->add( Reference_Hint::TYPE_TERM . ':' . $taxonomy, $old_id, (int) $existing->term_id );
+			return;
+		}
+
+		$parent      = isset( $term['parent_slug'] ) ? (string) $term['parent_slug'] : '';
+		$parent_term = '' === $parent ? null : get_term_by( 'slug', $parent, $taxonomy );
+
+		$created = wp_insert_term(
+			wp_slash( isset( $term['name'] ) ? (string) $term['name'] : $slug ),
+			$taxonomy,
+			array(
+				'slug'        => $slug,
+				'description' => wp_slash( isset( $term['description'] ) ? (string) $term['description'] : '' ),
+				'parent'      => $parent_term instanceof \WP_Term ? $parent_term->term_id : 0,
+			)
+		);
+
+		if ( ! is_wp_error( $created ) ) {
+			$this->restore->record_created_term( $taxonomy, (int) $created['term_id'] );
+			$this->map->add( Reference_Hint::TYPE_TERM . ':' . $taxonomy, $old_id, (int) $created['term_id'] );
+		}
+	}
+
+	/**
+	 * Create a record's assigned terms, parents first.
+	 *
+	 * @param array<string,mixed> $record One post record.
+	 * @return void
+	 */
+	private function create_terms( array $record ): void {
+		$taxonomies = isset( $record['terms'] ) && is_array( $record['terms'] ) ? $record['terms'] : array();
+
+		foreach ( $taxonomies as $taxonomy => $terms ) {
+			foreach ( (array) $terms as $term ) {
+				if ( is_array( $term ) ) {
+					$this->create_term( (string) $taxonomy, $term );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Every source id the package can resolve on its own.
+	 *
+	 * @param array<int,array<string,mixed>> $posts Post records.
+	 * @param array<int,array<string,mixed>> $media Media records.
+	 * @return array<int,bool> Keyed by source id.
+	 */
+	private function ids_in_package( array $posts, array $media ): array {
+		$ids = array();
+
+		foreach ( array_merge( $posts, $media ) as $record ) {
+			if ( isset( $record['id'] ) ) {
+				$ids[ (int) $record['id'] ] = true;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Ids a record references that neither the package nor this site can supply.
+	 *
+	 * @param array<string,mixed> $record   One post record.
+	 * @param array<int,bool>     $in_scope Ids the package carries.
+	 * @return int[]
+	 */
+	private function unresolvable_ids( array $record, array $in_scope ): array {
+		$hints   = $this->module->reference_hints();
+		$meta    = isset( $record['meta'] ) && is_array( $record['meta'] ) ? $record['meta'] : array();
+		$missing = array();
+
+		foreach ( $hints as $hint_key => $notation ) {
+			$hint   = Reference_Hint::from( (string) $notation );
+			$parsed = Hint_Path::split( (string) $hint_key );
+
+			// Term hints resolve against terms, not the package's post ids.
+			if ( ! $hint instanceof Reference_Hint || ! $hint->reports_unresolved() || Reference_Hint::TYPE_TERM === $hint->type() || ! isset( $meta[ $parsed['key'] ] ) ) {
+				continue;
+			}
+
+			foreach ( (array) $meta[ $parsed['key'] ] as $value ) {
+				foreach ( Hint_Path::collect_at( $value, $parsed['segments'] ) as $id ) {
+					if ( ! isset( $in_scope[ $id ] ) ) {
+						$missing[] = $id;
+					}
+				}
+			}
+		}
+
+		return array_values( array_unique( $missing ) );
+	}
+
+	/**
+	 * Whether this run may write site-wide data: settings, orders, customers.
+	 *
+	 * A per-object check means the run is held to the importing user's caps,
+	 * which may be an editor's. Site-wide data is an administrator's.
+	 *
+	 * @return bool
+	 */
+	private function may_write_site(): bool {
+		return null === $this->can_write || current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * Whether this run may create or assign terms in a taxonomy.
+	 *
+	 * @param string $taxonomy Taxonomy name.
+	 * @param string $cap      'edit_terms' or 'assign_terms'.
+	 * @return bool
+	 */
+	private function may_use_taxonomy( string $taxonomy, string $cap ): bool {
+		if ( null === $this->can_write ) {
+			return true;
+		}
+
+		$object = get_taxonomy( $taxonomy );
+
+		return $object instanceof \WP_Taxonomy && current_user_can( $object->cap->$cap );
+	}
+
+	/**
+	 * Meta a package may never write: core's file and lock bookkeeping, and
+	 * this plugin's own markers. A forged _wp_attached_file would point an
+	 * attachment at any file in uploads, which deleting it then removes.
+	 *
+	 * @param string $key Meta key.
+	 * @return bool
+	 */
+	private static function is_protected_meta( string $key ): bool {
+		return in_array( $key, array( '_wp_attached_file', '_wp_attachment_metadata', '_wp_attachment_backup_sizes', '_edit_lock', '_edit_last', '_wp_trash_meta_status', '_wp_trash_meta_time', '_wp_desired_post_slug' ), true )
+			|| 0 === strpos( $key, '_transtrix_' );
+	}
+
+	/**
+	 * A human label for a record, for the report.
+	 *
+	 * @param array<string,mixed> $record One post record.
+	 * @return string
+	 */
+	private function label( array $record ): string {
+		$title = isset( $record['post_title'] ) ? html_entity_decode( (string) $record['post_title'], ENT_QUOTES, 'UTF-8' ) : '';
+
+		return '' === $title ? (string) ( $record['id'] ?? '?' ) : $title;
+	}
+}
