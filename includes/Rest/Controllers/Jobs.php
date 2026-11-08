@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The endpoint the UI polls while a job runs.
+ *
+ * @since 0.1.0
  */
 class Jobs extends Controller {
 
@@ -28,6 +30,8 @@ class Jobs extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -68,6 +72,8 @@ class Jobs extends Controller {
 	/**
 	 * One job's status.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
@@ -88,6 +94,8 @@ class Jobs extends Controller {
 	/**
 	 * Remove a finished job from History, with its stored package.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
@@ -105,6 +113,8 @@ class Jobs extends Controller {
 
 	/**
 	 * Cancel a job that has not finished.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -141,6 +151,8 @@ class Jobs extends Controller {
 	/**
 	 * Whether the current user may act on a job. Whole-site jobs are admin-only.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string, mixed>|null $record The job record, or null.
 	 * @return bool
 	 */
@@ -150,6 +162,8 @@ class Jobs extends Controller {
 
 	/**
 	 * The job id argument.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */

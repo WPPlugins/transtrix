@@ -25,6 +25,8 @@ defined( 'ABSPATH' ) || exit;
  * The only thinking it does is pulling in the media a post references, which is
  * driven by the module's reference hints rather than by anything core-specific
  * (invariant A1) — so the same class serves any connector.
+ *
+ * @since 0.1.0
  */
 class Core_Exporter implements Exporter {
 
@@ -45,6 +47,8 @@ class Core_Exporter implements Exporter {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Module $module The module being exported.
 	 */
 	public function __construct( Module $module ) {
@@ -53,6 +57,8 @@ class Core_Exporter implements Exporter {
 
 	/**
 	 * Write the job's objects to a package file.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job    $job  The export job.
 	 * @param string $path Destination zip path.
@@ -150,6 +156,8 @@ class Core_Exporter implements Exporter {
 	 * Throttled: the job record is one option row, and rewriting it per post
 	 * would cost more than the export itself on a large site.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Job                 $job   The running job.
 	 * @param array<string,mixed> $data  Fields to merge into the record.
 	 * @param bool                $force Write even inside the throttle window.
@@ -175,6 +183,8 @@ class Core_Exporter implements Exporter {
 	 * Driven by the module's post hints, so the exporter never learns what a
 	 * package is (invariant A1). One level deep: a dependent that references
 	 * another dependent is not followed.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int[] $post_ids Selected post ids.
 	 * @return int[]
@@ -224,6 +234,8 @@ class Core_Exporter implements Exporter {
 	 * from the posts table for the same reason Object_Query does: a
 	 * pre_get_posts filter must not decide what leaves the site.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int[] $post_ids Selected post ids.
 	 * @return int[]
 	 */
@@ -252,6 +264,8 @@ class Core_Exporter implements Exporter {
 		 * These are not the post's assigned terms — those travel on the record.
 		 * A pricing category is attached to nothing and referenced only by id, so
 		 * without this it never leaves the site and the id means nothing on arrival.
+		 *
+		 * @since 0.1.0
 		 *
 		 * @param int $post_id Post id.
 		 * @return int[]
@@ -296,6 +310,8 @@ class Core_Exporter implements Exporter {
 
 	/**
 	 * Attachment ids a post references, through hints and through its content.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $post_id Post id.
 	 * @return int[]

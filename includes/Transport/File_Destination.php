@@ -14,11 +14,15 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The only destination that ships today.
+ *
+ * @since 0.1.0
  */
 class File_Destination implements Destination {
 
 	/**
 	 * Stable id.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -29,6 +33,8 @@ class File_Destination implements Destination {
 	/**
 	 * Human label.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function label(): string {
@@ -37,6 +43,8 @@ class File_Destination implements Destination {
 
 	/**
 	 * The package is already in the store, so this only reports where.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string              $path Package path.
 	 * @param array<string,mixed> $meta Package id, kind, size.

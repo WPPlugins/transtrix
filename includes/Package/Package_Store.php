@@ -24,6 +24,8 @@ defined( 'ABSPATH' ) || exit;
  * passed the capability check. A server-level deny rule is the real fix and it
  * cannot be written from inside a plugin; Phase 6's security pass documents it
  * for site owners.
+ *
+ * @since 0.1.0
  */
 class Package_Store {
 
@@ -34,6 +36,8 @@ class Package_Store {
 
 	/**
 	 * The storage directory, created and guarded on first use.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string|WP_Error Trailing-slashed path.
 	 */
@@ -63,6 +67,8 @@ class Package_Store {
 	 * Without it the directory is a fixed, public path, and on a server that
 	 * ignores .htaccess anything inside is one guess away.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	private static function store_key(): string {
@@ -78,6 +84,8 @@ class Package_Store {
 
 	/**
 	 * The path a package id resolves to.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $package_id Package id.
 	 * @return string|WP_Error
@@ -99,6 +107,8 @@ class Package_Store {
 	/**
 	 * A fresh package id.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public static function new_id(): string {
@@ -107,6 +117,8 @@ class Package_Store {
 
 	/**
 	 * Move an uploaded or generated file into the store.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $source     Path to the file to take over.
 	 * @param string $package_id Package id to store it as.
@@ -129,6 +141,8 @@ class Package_Store {
 	/**
 	 * Whether a package id resolves to a readable file.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id.
 	 * @return bool
 	 */
@@ -143,6 +157,8 @@ class Package_Store {
 	 *
 	 * Every piece appended touches the file, so an upload still in progress
 	 * is never older than a day; one that is has been abandoned.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -166,6 +182,8 @@ class Package_Store {
 	 * A package uploaded and never restored has no job pointing at it, so
 	 * nothing else would ever remove it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<int,string> $keep Package ids a job still points at.
 	 * @return void
 	 */
@@ -185,6 +203,8 @@ class Package_Store {
 
 	/**
 	 * Delete a stored package, and any part file an unfinished upload of it left.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $package_id Package id.
 	 * @return void
@@ -209,6 +229,8 @@ class Package_Store {
 	 * Packages sit on disk as a hash. Module exports record a name at start;
 	 * older and whole-site records get one built from the source and date.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $record Job record.
 	 * @return string
 	 */
@@ -225,6 +247,8 @@ class Package_Store {
 	/**
 	 * Where a package sits, relative to the WordPress root, for display only.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id.
 	 * @return string Empty when the package is not stored.
 	 */
@@ -238,6 +262,8 @@ class Package_Store {
 
 	/**
 	 * Write the guard files if they are missing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $dir Trailing-slashed directory to close to the web.
 	 * @return void

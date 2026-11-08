@@ -31,7 +31,7 @@ const fallbackMessage = ( status ) => {
 
 	if ( status >= 500 ) {
 		return __(
-			'The server did not finish this request. Nothing on your site was changed — try again.',
+			'The server did not finish this request. Try again.',
 			'transtrix'
 		);
 	}

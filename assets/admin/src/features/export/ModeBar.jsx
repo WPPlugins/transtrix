@@ -31,95 +31,149 @@ const MODES = [
  * The two export modes.
  *
  * Selective is the default and the product; whole site is the escape hatch for
- * people who want the lot and do not want to choose. The trailing hint changes
- * with the mode, so each side explains itself rather than relying on a legend.
+ * people who want the lot and do not want to choose. Both are cards with their
+ * description visible, because testers missed "Entire site" as a plain toggle.
  * @param {Object} root0
  * @param {string} root0.active
  */
-const ModeBar = ( { active } ) => {
-	const current = MODES.find( ( mode ) => mode.to === active ) || MODES[ 0 ];
+const ModeBar = ( { active } ) => (
+	<Bar aria-labelledby="transtrix-mode-heading">
+		<Heading id="transtrix-mode-heading">
+			{ __( 'What do you want to export?', 'transtrix' ) }
+		</Heading>
+		<Options>
+			{ MODES.map( ( mode ) => {
+				const isActive = mode.to === active;
 
-	return (
-		<Bar>
-			<Label>{ __( 'Mode:', 'transtrix' ) }</Label>
-			<Segmented aria-label={ __( 'Export mode', 'transtrix' ) }>
-				{ MODES.map( ( mode ) => (
+				return (
 					<NavLink
 						key={ mode.to }
 						to={ mode.to }
 						end={ mode.end }
-						aria-current={ mode.to === active ? 'page' : undefined }
+						aria-current={ isActive ? 'page' : undefined }
 					>
-						<Icon name={ mode.icon } size={ 16 } />
-						{ mode.label }
+						<IconBox>
+							<Icon name={ mode.icon } size={ 20 } />
+						</IconBox>
+						<Text>
+							<strong>{ mode.label }</strong>
+							<span>{ mode.hint }</span>
+						</Text>
+						<Radio aria-hidden="true" />
 					</NavLink>
-				) ) }
-			</Segmented>
-			<Hint>{ current.hint }</Hint>
-		</Bar>
-	);
-};
+				);
+			} ) }
+		</Options>
+	</Bar>
+);
 
-const Bar = styled.div`
-	display: flex;
-	align-items: center;
-	gap: ${ theme.space.s3 };
-	flex-wrap: wrap;
+const Bar = styled.nav`
 	margin: 0 0 ${ theme.space.s5 };
-	padding-bottom: ${ theme.space.s4 };
-	border-bottom: 1px solid ${ theme.colors.border };
+	padding: ${ theme.space.s4 };
+	background: ${ theme.colors.accentWash };
+	border: 1px solid ${ theme.colors.borderStrong };
+	border-radius: ${ theme.radiusLg };
 `;
 
-const Label = styled.span`
+const Heading = styled.h2`
+	margin: 0 0 ${ theme.space.s3 };
 	font-size: 13px;
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	color: ${ theme.colors.primary };
+	color: ${ theme.colors.accentDark };
 `;
 
-const Hint = styled.span`
-	margin-left: auto;
-	font-size: 13px;
-	color: ${ theme.colors.mutedFg };
+const Options = styled.div`
+	display: grid;
+	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	gap: ${ theme.space.s3 };
 
 	@media ( max-width: ${ theme.breakpoints.small } ) {
-		margin-left: 0;
-		flex: 1 1 100%;
+		grid-template-columns: 1fr;
 	}
-`;
-
-const Segmented = styled.nav`
-	display: inline-flex;
-	gap: 2px;
-	background: ${ theme.colors.muted };
-	border: 1px solid ${ theme.colors.border };
-	border-radius: ${ theme.radius };
-	padding: 4px;
 
 	a {
-		display: inline-flex;
+		display: flex;
 		align-items: center;
-		gap: 7px;
-		padding: 7px ${ theme.space.s4 };
-		font-size: 13.5px;
-		font-weight: 600;
-		color: ${ theme.colors.mutedFg };
-		border: 1px solid transparent;
-		border-radius: ${ theme.radiusSm };
+		gap: ${ theme.space.s3 };
+		padding: ${ theme.space.s3 } ${ theme.space.s4 };
+		background: ${ theme.colors.card };
+		border: 2px solid ${ theme.colors.border };
+		border-radius: ${ theme.radius };
+		color: ${ theme.colors.fg };
 		text-decoration: none;
+		transition:
+			border-color ${ theme.ease },
+			box-shadow ${ theme.ease };
 	}
 
 	a:hover {
-		color: ${ theme.colors.primary };
-		text-decoration: none;
+		border-color: ${ theme.colors.accent };
+		box-shadow: ${ theme.shadowLift };
+	}
+
+	a:focus-visible {
+		outline: 2px solid ${ theme.colors.accent };
+		outline-offset: 2px;
+		box-shadow: none;
 	}
 
 	a[aria-current='page'] {
-		background: ${ theme.colors.card };
-		color: ${ theme.colors.primary };
-		border-color: ${ theme.colors.borderStrong };
+		border-color: ${ theme.colors.accent };
 		box-shadow: ${ theme.shadow };
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		a {
+			transition: none;
+		}
+	}
+`;
+
+const IconBox = styled.span`
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: ${ theme.radius };
+	background: ${ theme.colors.muted };
+	color: ${ theme.colors.mutedFg };
+
+	a[aria-current='page'] & {
+		background: ${ theme.colors.accent };
+		color: ${ theme.colors.onPrimary };
+	}
+`;
+
+const Text = styled.span`
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+
+	strong {
+		font-size: 14.5px;
+		font-weight: 600;
+	}
+
+	span {
+		font-size: 13px;
+		color: ${ theme.colors.mutedFg };
+	}
+`;
+
+const Radio = styled.span`
+	flex: none;
+	width: 18px;
+	height: 18px;
+	border: 2px solid ${ theme.colors.borderStrong };
+	border-radius: ${ theme.radiusPill };
+
+	a[aria-current='page'] & {
+		border: 5px solid ${ theme.colors.accent };
 	}
 `;
 

@@ -19,11 +19,15 @@ defined( 'ABSPATH' ) || exit;
  *
  * A module's type row can be taken whole, or opened to choose single items;
  * this is where the second case reads its list from.
+ *
+ * @since 0.1.0
  */
 class Objects extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -87,6 +91,8 @@ class Objects extends Controller {
 
 	/**
 	 * One page of a type's objects.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return WP_REST_Response|\WP_Error

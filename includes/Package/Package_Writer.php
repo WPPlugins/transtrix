@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
  * Content is read through the WordPress API (invariant A4), never raw SQL.
  * Attachments travel through Media_Collector rather than as post records, so
  * the importer has one place that knows how to put a file back.
+ *
+ * @since 0.1.0
  */
 class Package_Writer {
 
@@ -88,6 +90,8 @@ class Package_Writer {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Job      $job                 The export job.
 	 * @param string[] $excluded_meta_keys  Meta keys the module forbids exporting.
 	 */
@@ -101,6 +105,8 @@ class Package_Writer {
 	/**
 	 * Carry part of an option with the package.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string              $option Option name.
 	 * @param array<string,mixed> $value  The keys of that option to carry.
 	 * @return void
@@ -112,6 +118,8 @@ class Package_Writer {
 	/**
 	 * Carry the module's own payload with the package.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $payload Module::export_payload() output.
 	 * @return void
 	 */
@@ -121,6 +129,8 @@ class Package_Writer {
 
 	/**
 	 * Collect an attachment, file and all.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $attachment_id Attachment id.
 	 * @return bool True when the attachment was added.
@@ -144,6 +154,8 @@ class Package_Writer {
 
 	/**
 	 * Collect one post, its meta and its terms.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $post_id Post id.
 	 * @return bool True when the post was added.
@@ -219,6 +231,8 @@ class Package_Writer {
 	/**
 	 * Collect a term named only by its id from somewhere in a meta value.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $term_id Source term id.
 	 * @return bool True when the term was added or is already collected.
 	 */
@@ -247,6 +261,8 @@ class Package_Writer {
 
 	/**
 	 * Write the zip to disk.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $path Destination file path.
 	 * @return Report|WP_Error The collection report, or an error when the zip could not be written.
@@ -327,6 +343,8 @@ class Package_Writer {
 
 	/**
 	 * Slug of a term's parent, so hierarchy survives without carrying ids.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int    $parent_id Parent term id.
 	 * @param string $taxonomy  Taxonomy name.

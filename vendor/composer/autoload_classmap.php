@@ -24,6 +24,7 @@ return array(
     'Transtrix\\Fullsite\\Serialized_Replacer' => $baseDir . '/includes/Fullsite/Serialized_Replacer.php',
     'Transtrix\\Fullsite\\Tasks' => $baseDir . '/includes/Fullsite/Tasks.php',
     'Transtrix\\Import\\Conflict_Resolver' => $baseDir . '/includes/Import/Conflict_Resolver.php',
+    'Transtrix\\Import\\Import_Task' => $baseDir . '/includes/Import/Import_Task.php',
     'Transtrix\\Import\\Restore_Point' => $baseDir . '/includes/Import/Restore_Point.php',
     'Transtrix\\Import\\Three_Pass_Importer' => $baseDir . '/includes/Import/Three_Pass_Importer.php',
     'Transtrix\\Media\\Media_Collector' => $baseDir . '/includes/Media/Media_Collector.php',

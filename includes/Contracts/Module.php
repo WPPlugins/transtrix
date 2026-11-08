@@ -21,11 +21,15 @@ defined( 'ABSPATH' ) || exit;
  * taxonomies and reference hints, and the generic engine does the work. The two
  * hook methods exist only because later connectors are known to need them; a
  * module that needs more than those means the engine is missing a capability.
+ *
+ * @since 0.1.0
  */
 abstract class Module {
 
 	/**
 	 * Stable slug. Used as the manifest key and the module-card anchor.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -34,12 +38,16 @@ abstract class Module {
 	/**
 	 * Human-readable name, already translated by the implementer.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	abstract public function label(): string;
 
 	/**
 	 * Whether the source plugin is active. Gates the card and the export.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return bool
 	 */
@@ -50,6 +58,8 @@ abstract class Module {
 	 *
 	 * Display only. Empty means the card simply omits the line.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function source(): string {
@@ -58,6 +68,8 @@ abstract class Module {
 
 	/**
 	 * One sentence on what this module covers, for the module card.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -68,12 +80,16 @@ abstract class Module {
 	/**
 	 * Post types this module owns.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	abstract public function post_types(): array;
 
 	/**
 	 * Taxonomies this module owns, including runtime-registered ones.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -85,12 +101,16 @@ abstract class Module {
 	 * This is the map the generic reference walker consumes. It is the whole
 	 * mechanism by which a connector stays configuration.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,string>
 	 */
 	abstract public function reference_hints(): array;
 
 	/**
 	 * Post type => count, for the module card.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,int>
 	 */
@@ -104,6 +124,8 @@ abstract class Module {
 	 * and travels with whatever references it. The exporter pulls them in
 	 * through the module's own post reference hints.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function dependent_post_types(): array {
@@ -116,6 +138,8 @@ abstract class Module {
 	 * Every dependent type, plus selectable types an object cannot work
 	 * without — a trip's extra services are pickable on their own, but a trip
 	 * imported without them books nothing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -132,6 +156,8 @@ abstract class Module {
 	 * lacks those definitions. The importer adds what is missing and never
 	 * overwrites a key the target site already has.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,string[]>
 	 */
 	public function shared_settings(): array {
@@ -140,6 +166,8 @@ abstract class Module {
 
 	/**
 	 * Post types a user may pick in the UI: everything but the dependents.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -152,6 +180,8 @@ abstract class Module {
 	 *
 	 * Invariant A6: transactional objects (orders, bookings, customers,
 	 * payments, enquiries) are excluded, always.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -172,6 +202,8 @@ abstract class Module {
 	 * Data, not code (A1): a connector names its keys and the engine strips
 	 * them, so no module ever gets to decide what stripping means.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function excluded_meta_keys(): array {
@@ -180,6 +212,8 @@ abstract class Module {
 
 	/**
 	 * Last chance to widen or narrow the job before the package is written.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job $job The export job.
 	 * @return void
@@ -195,6 +229,8 @@ abstract class Module {
 	 *
 	 * Written to the package as one JSON blob; the engine never looks inside.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Job $job The export job.
 	 * @return array<string,mixed>
 	 */
@@ -207,6 +243,8 @@ abstract class Module {
 	 * Recreate what export_payload() carried, before the first term or post.
 	 *
 	 * Not called on a dry run: a dry run writes nothing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job                 $job     The import job.
 	 * @param array<string,mixed> $payload What export_payload() returned on the source site.
@@ -225,6 +263,8 @@ abstract class Module {
 	 * post types and can be unticked like one; the job carries the chosen slugs
 	 * in its 'payload_types' state for export_payload() to read.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,string>
 	 */
 	public function payload_types(): array {
@@ -234,6 +274,8 @@ abstract class Module {
 	/**
 	 * How many of each payload type exist here, for the module card.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,int>
 	 */
 	public function payload_counts(): array {
@@ -242,6 +284,8 @@ abstract class Module {
 
 	/**
 	 * How many objects importing this payload would create, for the dry run.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $payload The package payload.
 	 * @return int
@@ -258,6 +302,8 @@ abstract class Module {
 	 * can point at the products this same import just created. Every object
 	 * written must be recorded on the restore point (invariant A3).
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Job                 $job     The import job.
 	 * @param array<string,mixed> $payload The package payload.
 	 * @param Id_Map              $map     Source id => new id, complete.
@@ -270,7 +316,25 @@ abstract class Module {
 	}
 
 	/**
+	 * Payload lists import_payload() can take a few records at a time, in write order.
+	 *
+	 * An import runs in short steps, so a long list is handed over in slices:
+	 * import_payload() gets the payload with every listed key emptied except
+	 * one, which holds the next records. Keys not listed travel whole on every
+	 * call. Empty means import_payload() runs once, with the whole payload.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return string[]
+	 */
+	public function payload_order(): array {
+		return array();
+	}
+
+	/**
 	 * Delete objects import_payload() created, for an undo.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $kind What Restore_Point::record_created_object() was told.
 	 * @param int[]  $ids  Ids of that kind, newest first.
@@ -287,6 +351,8 @@ abstract class Module {
 	 * sentence a site owner can act on. Any one of them stops the import before
 	 * anything is written.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function import_blockers(): array {
@@ -295,6 +361,8 @@ abstract class Module {
 
 	/**
 	 * Post-import fixups the generic engine cannot know about.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job    $job    The import job.
 	 * @param Report $report The report to annotate.

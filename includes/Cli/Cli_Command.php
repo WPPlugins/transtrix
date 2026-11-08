@@ -34,6 +34,8 @@ defined( 'ABSPATH' ) || exit;
  * A peer of the REST API that arrives in Phase 3, not a shortcut around it:
  * both call the same engine, so anything reachable from one is reachable from
  * the other (invariant A10).
+ *
+ * @since 0.1.0
  */
 class Cli_Command {
 
@@ -49,7 +51,7 @@ class Cli_Command {
 	 * : Restrict to one post type.
 	 *
 	 * [--limit=<number>]
-	 * : Maximum number of posts. Default 100.
+	 * : Maximum number of posts. Default: no limit.
 	 *
 	 * The package is saved in the protected package folder in uploads, where
 	 * the admin screen lists it too. The command prints its path.
@@ -57,6 +59,9 @@ class Cli_Command {
 	 * ## EXAMPLES
 	 *
 	 *     wp transtrix export --module=wp-core --post_type=post --limit=20
+	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 --limit defaults to no limit.
 	 *
 	 * @param array<int,string>    $args       Positional arguments.
 	 * @param array<string,string> $assoc_args Flags.
@@ -77,7 +82,7 @@ class Cli_Command {
 
 		$post_ids = Object_Query::ids(
 			$post_types,
-			isset( $assoc_args['limit'] ) ? (int) $assoc_args['limit'] : 100
+			isset( $assoc_args['limit'] ) ? (int) $assoc_args['limit'] : 0
 		);
 
 		$job = new Job( $module->id(), $post_ids );
@@ -145,6 +150,8 @@ class Cli_Command {
 	 *
 	 *     wp transtrix import /tmp/a.zip --dry-run
 	 *     wp transtrix import /tmp/a.zip --conflict=create-new --user=admin
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,string>    $args       Positional arguments.
 	 * @param array<string,string> $assoc_args Flags.
@@ -243,6 +250,8 @@ class Cli_Command {
 	 * <job-id>
 	 * : The job id printed by the import.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<int,string>    $args       Positional arguments.
 	 * @param array<string,string> $assoc_args Flags.
 	 * @return void
@@ -290,6 +299,8 @@ class Cli_Command {
 	 *
 	 * The archive is saved in the protected package folder in uploads, where
 	 * the admin screen lists it too. The command prints its path.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @subcommand full-export
 	 *
@@ -349,6 +360,8 @@ class Cli_Command {
 	 *
 	 * [--dry-run]
 	 * : Report what this site says about the archive and change nothing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @subcommand full-restore
 	 *
@@ -443,6 +456,8 @@ class Cli_Command {
 	/**
 	 * Step a job to completion, with a progress bar.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string    $job_id Job id.
 	 * @param Steppable $task   The work.
 	 * @param string    $label  Progress bar label.
@@ -490,6 +505,8 @@ class Cli_Command {
 	/**
 	 * Parse --layers.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,string> $assoc_args Flags.
 	 * @return array<int,string>
 	 */
@@ -503,6 +520,8 @@ class Cli_Command {
 
 	/**
 	 * Look a module up, or stop.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $module_id Module id.
 	 * @return \Transtrix\Contracts\Module
@@ -519,6 +538,8 @@ class Cli_Command {
 
 	/**
 	 * Print every failure or warning by name and reason.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,array{item:string,reason:string}> $notices Failures or warnings from the report.
 	 * @return void

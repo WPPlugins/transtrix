@@ -19,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * The stored value is a timestamp so a lock orphaned by a fatal can be stolen
  * rather than wedging the job forever.
+ *
+ * @since 0.1.0
  */
 class Step_Lock {
 
@@ -37,6 +39,8 @@ class Step_Lock {
 
 	/**
 	 * Take the lock, stealing it if the holder is long gone.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @param int    $ttl    Seconds before a held lock is considered stale.
@@ -66,6 +70,8 @@ class Step_Lock {
 	/**
 	 * Give the lock back.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 * @return void
 	 */
@@ -75,6 +81,8 @@ class Step_Lock {
 
 	/**
 	 * Release the lock even if this request dies mid-step.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return void
@@ -89,6 +97,8 @@ class Step_Lock {
 
 	/**
 	 * Option name for a job.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return string

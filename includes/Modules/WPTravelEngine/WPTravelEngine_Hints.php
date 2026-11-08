@@ -16,11 +16,15 @@ defined( 'ABSPATH' ) || exit;
  * Most of these live inside larger meta arrays that also hold prices, dates and
  * limits, which is why the keys carry paths: hinting the whole array would send
  * a coupon's discount value through the id map.
+ *
+ * @since 0.1.0
  */
 class WPTravelEngine_Hints {
 
 	/**
 	 * Meta key (optionally with a path) => reference type.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,string>
 	 */

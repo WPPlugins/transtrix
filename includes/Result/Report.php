@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
  * counting it as a failure tells the user that dozens of things broke when
  * nothing did. Warnings are named and counted separately, and never inflate
  * the failure count.
+ *
+ * @since 0.1.0
  */
 class Report {
 
@@ -54,6 +56,8 @@ class Report {
 	/**
 	 * Record a created item.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function add_created(): void {
@@ -62,6 +66,8 @@ class Report {
 
 	/**
 	 * Record an updated item.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -72,6 +78,8 @@ class Report {
 	/**
 	 * Record a skipped item.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function add_skipped(): void {
@@ -80,6 +88,8 @@ class Report {
 
 	/**
 	 * Record a failure by name and reason.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $item   Human-readable item label.
 	 * @param string $reason Why it failed.
@@ -100,6 +110,8 @@ class Report {
 	 * pointed at an object the package does not contain, a taxonomy this site
 	 * does not register. The import continues and the object stands.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $item   Human-readable item label.
 	 * @param string $reason What could not be completed.
 	 * @return void
@@ -115,6 +127,8 @@ class Report {
 	/**
 	 * One counter.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $outcome One of created, updated, skipped, failed, warned.
 	 * @return int
 	 */
@@ -125,6 +139,8 @@ class Report {
 	/**
 	 * All counters.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,int>
 	 */
 	public function counts(): array {
@@ -133,6 +149,8 @@ class Report {
 
 	/**
 	 * Every failure, with its reason.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int,array{item:string,reason:string}>
 	 */
@@ -143,6 +161,8 @@ class Report {
 	/**
 	 * Every warning, with its reason.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,array{item:string,reason:string}>
 	 */
 	public function warnings(): array {
@@ -151,6 +171,8 @@ class Report {
 
 	/**
 	 * Whether anything warned.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return bool
 	 */
@@ -161,9 +183,44 @@ class Report {
 	/**
 	 * Whether anything failed.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	public function has_failures(): bool {
 		return $this->counts['failed'] > 0;
+	}
+
+	/**
+	 * Everything recorded so far, so a stepped import can carry it to its next request.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return array<string,array<int|string,mixed>>
+	 */
+	public function to_array(): array {
+		return array(
+			'counts'   => $this->counts,
+			'failures' => $this->failures,
+			'warnings' => $this->warnings,
+		);
+	}
+
+	/**
+	 * Rebuild a report saved with to_array().
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<string,mixed> $saved Saved report.
+	 * @return self
+	 */
+	public static function from_array( array $saved ): self {
+		$report = new self();
+
+		$report->counts   = array_merge( $report->counts, array_map( 'intval', (array) ( $saved['counts'] ?? array() ) ) );
+		$report->failures = array_values( (array) ( $saved['failures'] ?? array() ) );
+		$report->warnings = array_values( (array) ( $saved['warnings'] ?? array() ) );
+
+		return $report;
 	}
 }

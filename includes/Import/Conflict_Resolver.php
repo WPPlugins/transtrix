@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Keeping the decision separate from the write is what lets the dry run report
  * exactly what the real run will do, using the same code path.
+ *
+ * @since 0.1.0
  */
 class Conflict_Resolver {
 
@@ -31,6 +33,8 @@ class Conflict_Resolver {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $strategy One of skip, update, create-new.
 	 */
 	public function __construct( string $strategy = self::SKIP ) {
@@ -39,6 +43,8 @@ class Conflict_Resolver {
 
 	/**
 	 * The strategies a caller may pass.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -49,6 +55,8 @@ class Conflict_Resolver {
 	/**
 	 * The strategy in force.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function strategy(): string {
@@ -57,6 +65,8 @@ class Conflict_Resolver {
 
 	/**
 	 * Decide what happens to one incoming post record.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record One post record from the package.
 	 * @return array{action:string,existing_id:int} Action is create, update or skip.
@@ -101,6 +111,8 @@ class Conflict_Resolver {
 	 * an empty slug falls back to an exact title match inside the post type.
 	 * Without the fallback every re-import creates another copy of every draft.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $record One post record.
 	 * @return int Local post id, or 0.
 	 */
@@ -120,6 +132,8 @@ class Conflict_Resolver {
 	 *
 	 * Only reached for records WordPress never gave a slug — drafts, and the
 	 * auto-draft and pending states beside them.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record    One post record.
 	 * @param string              $post_type The record's post type.
@@ -145,6 +159,8 @@ class Conflict_Resolver {
 	 * takes the original's packages with it. Same reasoning as Object_Query.
 	 *
 	 * Trash and auto-drafts are not matches, as with get_posts( 'any' ).
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $column    post_name or post_title.
 	 * @param string $value     Value to match exactly.

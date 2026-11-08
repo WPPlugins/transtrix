@@ -23,11 +23,16 @@ defined( 'ABSPATH' ) || exit;
  *
  * The export itself is Core_Exporter's; this class picks the objects the
  * request asked for and records the job (A10).
+ *
+ * @since 0.1.0
  */
 class Export extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 Dropped the limit argument.
 	 *
 	 * @return void
 	 */
@@ -90,15 +95,6 @@ class Export extends Controller {
 								return array_values( array_filter( array_map( 'absint', (array) $value ) ) );
 							},
 						),
-						'limit'      => array(
-							'description'       => __( 'Maximum number of objects.', 'transtrix' ),
-							'type'              => 'integer',
-							'default'           => 500,
-							'sanitize_callback' => 'absint',
-							'validate_callback' => static function ( $value ) {
-								return (int) $value >= 1 && (int) $value <= 5000;
-							},
-						),
 					),
 				),
 			)
@@ -121,6 +117,9 @@ class Export extends Controller {
 	/**
 	 * Run an export and record the job.
 	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 No item limit: an export takes everything selected.
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
@@ -139,7 +138,6 @@ class Export extends Controller {
 			}
 		}
 
-		$limit  = (int) $request['limit'];
 		$chosen = (array) $request['post_ids'];
 
 		$allowed = function ( $type ) use ( $module ) {
@@ -158,11 +156,11 @@ class Export extends Controller {
 		$types         = array_values( array_diff( $types, $payload_types ) );
 
 		$post_ids = array_merge(
-			array() === $types ? array() : Object_Query::ids( $types, $limit ),
+			array() === $types ? array() : Object_Query::ids( $types ),
 			array() === $chosen ? array() : Object_Query::filter_ids( $chosen, array_values( array_filter( $module->post_types(), $allowed ) ) )
 		);
 
-		$post_ids = array_slice( array_values( array_unique( $post_ids ) ), 0, $limit );
+		$post_ids = array_values( array_unique( $post_ids ) );
 
 		if ( array() === $post_ids && array() === $payload_types ) {
 			return $this->error( 'transtrix_nothing_to_export', __( 'Nothing on this site matches that selection. Try selecting more content types.', 'transtrix' ), 400 );
@@ -224,6 +222,8 @@ class Export extends Controller {
 
 	/**
 	 * Stream a finished package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return void|\WP_Error
@@ -289,6 +289,8 @@ class Export extends Controller {
 	 *
 	 * Packages are stored by id, so the file on disk is a hash. The job record
 	 * carries the readable name the export was written with.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $package_id Package id.
 	 * @param string $path       Stored path.

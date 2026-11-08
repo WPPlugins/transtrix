@@ -19,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * The checksum of every imported file is stored on the attachment, so the
  * second import of the same package finds the file instead of duplicating it.
+ *
+ * @since 0.1.0
  */
 class Media_Importer {
 
@@ -37,6 +39,8 @@ class Media_Importer {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $work_dir Trailing-slashed extraction directory.
 	 */
 	public function __construct( string $work_dir ) {
@@ -45,6 +49,8 @@ class Media_Importer {
 
 	/**
 	 * Import every media record, filling the id map.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,array<string,mixed>> $records Media records from the package.
 	 * @param Id_Map                         $map     The id map to fill.
@@ -85,6 +91,8 @@ class Media_Importer {
 	/**
 	 * Find an attachment already carrying this checksum.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $checksum sha256 of the file.
 	 * @return int Attachment id, or 0.
 	 */
@@ -112,17 +120,17 @@ class Media_Importer {
 	/**
 	 * Write the file into the uploads directory and register it.
 	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 Copies the packaged sizes instead of rebuilding them.
+	 *
 	 * @param array<string,mixed> $record One media record.
 	 * @return int|\WP_Error New attachment id.
 	 */
 	private function sideload( array $record ) {
-		$file   = (string) ( $record['file'] ?? '' );
-		$source = $this->work_dir . $file;
-		$real   = realpath( $source );
-		$root   = realpath( $this->work_dir );
+		$file = (string) ( $record['file'] ?? '' );
+		$real = $this->package_file( $file );
 
-		if ( 0 !== strpos( $file, 'media/' ) || 1 === preg_match( '#(^|[/\\\\])\.\.([/\\\\]|$)|\\\\|\0|^[a-zA-Z]:#', $file )
-			|| false === $real || false === $root || 0 !== strpos( $real, trailingslashit( $root ) ) || ! is_readable( $real ) ) {
+		if ( '' === $real ) {
 			return new \WP_Error( 'transtrix_media_missing', __( 'The package does not contain this media file.', 'transtrix' ) );
 		}
 
@@ -176,7 +184,15 @@ class Media_Importer {
 
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
-		wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
+		$metadata = $this->copy_sizes( $record, $file, (string) $upload['file'] );
+
+		if ( null === $metadata ) {
+			wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
+		} else {
+			wp_update_attachment_metadata( $attachment_id, $metadata );
+			// Only sizes this site registers and the package lacks; none when both sites match.
+			wp_update_image_subsizes( $attachment_id );
+		}
 		// The file's own hash, never the package's claim: a claimed checksum
 		// stored on a different file would capture every later honest match.
 		update_post_meta( $attachment_id, self::CHECKSUM_META, (string) hash_file( 'sha256', $upload['file'] ) );
@@ -186,5 +202,119 @@ class Media_Importer {
 		}
 
 		return (int) $attachment_id;
+	}
+
+	/**
+	 * Copy the packaged sizes beside the sideloaded original.
+	 *
+	 * Each file takes a free name in the upload directory, so nothing already
+	 * there is overwritten; the metadata names what each file actually got.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<string,mixed> $record Media record.
+	 * @param string              $file   Package-relative path of the original.
+	 * @param string              $target Absolute path the original was saved to.
+	 * @return array<string,mixed>|null Attachment metadata, or null to generate it.
+	 */
+	private function copy_sizes( array $record, string $file, string $target ): ?array {
+		$meta = isset( $record['metadata'] ) && is_array( $record['metadata'] ) ? $record['metadata'] : array();
+
+		if ( empty( $meta['sizes'] ) || ! is_array( $meta['sizes'] ) || ! file_is_displayable_image( $target ) ) {
+			return null;
+		}
+
+		$from   = trailingslashit( dirname( $file ) );
+		$dir    = trailingslashit( dirname( $target ) );
+		$copied = array();
+		$sizes  = array();
+
+		foreach ( $meta['sizes'] as $name => $size ) {
+			$new = is_array( $size ) ? $this->copy_sibling( $from, (string) ( $size['file'] ?? '' ), $dir, $copied ) : '';
+
+			if ( '' !== $new ) {
+				$sizes[ sanitize_key( (string) $name ) ] = array(
+					'file'      => $new,
+					'width'     => (int) ( $size['width'] ?? 0 ),
+					'height'    => (int) ( $size['height'] ?? 0 ),
+					'mime-type' => (string) wp_check_filetype( $new )['type'],
+					'filesize'  => (int) filesize( $dir . $new ),
+				);
+			}
+		}
+
+		if ( array() === $sizes ) {
+			return null;
+		}
+
+		$metadata = array(
+			'width'      => (int) ( $meta['width'] ?? 0 ),
+			'height'     => (int) ( $meta['height'] ?? 0 ),
+			'file'       => _wp_relative_upload_path( $target ),
+			'filesize'   => (int) filesize( $target ),
+			'sizes'      => $sizes,
+			'image_meta' => map_deep( is_array( $meta['image_meta'] ?? null ) ? $meta['image_meta'] : array(), 'sanitize_text_field' ),
+		);
+
+		$original = $this->copy_sibling( $from, (string) ( $meta['original_image'] ?? '' ), $dir, $copied );
+
+		if ( '' !== $original ) {
+			$metadata['original_image'] = $original;
+		}
+
+		return $metadata;
+	}
+
+	/**
+	 * Copy one packaged file into the upload directory under a free name.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string               $from   Package-relative directory of the original, trailing-slashed.
+	 * @param string               $name   File name from the metadata.
+	 * @param string               $dir    Upload directory, trailing-slashed.
+	 * @param array<string,string> $copied Names already copied, old => new; sizes can share a file.
+	 * @return string The name it was saved under, or '' when it was not.
+	 */
+	private function copy_sibling( string $from, string $name, string $dir, array &$copied ): string {
+		if ( isset( $copied[ $name ] ) ) {
+			return $copied[ $name ];
+		}
+
+		$real = '' === $name || wp_basename( $name ) !== $name ? '' : $this->package_file( $from . $name );
+
+		if ( '' === $real || ! file_is_displayable_image( $real ) ) {
+			return '';
+		}
+
+		$new = wp_unique_filename( $dir, sanitize_file_name( $name ) );
+
+		if ( ! copy( $real, $dir . $new ) ) {
+			return '';
+		}
+
+		$copied[ $name ] = $new;
+
+		return $new;
+	}
+
+	/**
+	 * Resolve a package-relative media path, refusing anything outside media/.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string $file Package-relative path.
+	 * @return string Absolute readable path, or '' when it is not in the package.
+	 */
+	private function package_file( string $file ): string {
+		$real = realpath( $this->work_dir . $file );
+		$root = realpath( $this->work_dir );
+
+		if ( 0 !== strpos( $file, 'media/' ) || 1 === preg_match( '#(^|[/\\\\])\.\.([/\\\\]|$)|\\\\|\0|^[a-zA-Z]:#', $file )
+			|| false === $real || false === $root || 0 !== strpos( $real, trailingslashit( $root ) ) || ! is_readable( $real ) ) {
+			return '';
+		}
+
+		return $real;
 	}
 }

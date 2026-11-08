@@ -16,6 +16,8 @@ defined( 'ABSPATH' ) || exit;
  * An id with no mapping is left exactly as it was and reported as unresolved:
  * a visible broken reference is recoverable, a silently zeroed one is not, and
  * the dry-run screen is built on that list.
+ *
+ * @since 0.1.0
  */
 class Reference_Walker {
 
@@ -28,6 +30,8 @@ class Reference_Walker {
 
 	/**
 	 * Rewrite every id inside a value.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed          $value The meta value, any shape.
 	 * @param Reference_Hint $hint  What kind of reference this key holds.
@@ -47,6 +51,8 @@ class Reference_Walker {
 
 	/**
 	 * Recursive worker.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed          $value Current node.
 	 * @param Reference_Hint $hint  Reference hint.
@@ -75,6 +81,8 @@ class Reference_Walker {
 
 	/**
 	 * Handle the three string shapes: serialized, JSON, plain numeric.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string         $value Current node.
 	 * @param Reference_Hint $hint  Reference hint.
@@ -132,6 +140,8 @@ class Reference_Walker {
 
 	/**
 	 * Translate one id, recording it when the map has no entry.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int            $id   Source-site id.
 	 * @param Reference_Hint $hint Reference hint.

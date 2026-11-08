@@ -33,7 +33,7 @@ const ModuleCard = ( { module: item } ) => {
 								{ __( 'Available', 'transtrix' ) }
 							</StatusPill>
 						) : (
-							<StatusPill tone="skip" icon="lock">
+							<StatusPill tone="skip" icon="x">
 								{ __( 'Not active', 'transtrix' ) }
 							</StatusPill>
 						) }

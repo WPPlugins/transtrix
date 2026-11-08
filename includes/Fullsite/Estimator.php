@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * The screen adds up only the layers that are ticked, so this returns them
  * separately and never a total. A total computed here and a total shown there
  * are two numbers that will eventually disagree.
+ *
+ * @since 0.1.0
  */
 class Estimator {
 
@@ -37,6 +39,8 @@ class Estimator {
 	/**
 	 * Per-layer sizes and counts.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param bool $fresh Skip the cache and measure again.
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -58,6 +62,8 @@ class Estimator {
 
 	/**
 	 * Measure every layer, for real.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -83,6 +89,8 @@ class Estimator {
 	/**
 	 * Free disk space where the archive is written, or 0 when unknown.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $dir Directory.
 	 * @return int
 	 */
@@ -100,6 +108,8 @@ class Estimator {
 	 * Data plus index length from information_schema is an estimate, which is
 	 * all the screen needs. The dump is plain SQL so it runs larger than the
 	 * stored size, and it is gzipped on the way in so it lands smaller again.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array{count:int,bytes:int}
 	 */

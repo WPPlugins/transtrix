@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Bucketing matters: post 5 and term 5 are different objects. A flat map would
  * rewrite one into the other, which is the exact bug this class exists to stop.
+ *
+ * @since 0.1.0
  */
 class Id_Map {
 
@@ -27,6 +29,8 @@ class Id_Map {
 	/**
 	 * Record a mapping.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $object_type Bucket, for example 'post' or 'term'.
 	 * @param int    $old         Source-site id.
 	 * @param int    $new_id      Destination-site id.
@@ -39,6 +43,8 @@ class Id_Map {
 	/**
 	 * Look up a mapping.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $object_type Bucket.
 	 * @param int    $old         Source-site id.
 	 * @return int|null Null when unmapped.
@@ -49,6 +55,8 @@ class Id_Map {
 
 	/**
 	 * Whether a mapping exists.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $object_type Bucket.
 	 * @param int    $old         Source-site id.
@@ -61,10 +69,43 @@ class Id_Map {
 	/**
 	 * Number of mappings in a bucket.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $object_type Bucket.
 	 * @return int
 	 */
 	public function count( string $object_type ): int {
 		return isset( $this->map[ $object_type ] ) ? count( $this->map[ $object_type ] ) : 0;
+	}
+
+	/**
+	 * Every mapping, so a stepped import can carry the map to its next request.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return array<string,array<int,int>>
+	 */
+	public function to_array(): array {
+		return $this->map;
+	}
+
+	/**
+	 * Rebuild a map saved with to_array().
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<string,array<int,int>> $saved Saved mappings.
+	 * @return self
+	 */
+	public static function from_array( array $saved ): self {
+		$map = new self();
+
+		foreach ( $saved as $object_type => $pairs ) {
+			foreach ( (array) $pairs as $old => $new_id ) {
+				$map->add( (string) $object_type, (int) $old, (int) $new_id );
+			}
+		}
+
+		return $map;
 	}
 }

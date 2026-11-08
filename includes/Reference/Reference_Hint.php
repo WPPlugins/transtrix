@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * A module author writes the string form ('post[]', 'attachment'); the walker
  * consumes the object form.
+ *
+ * @since 0.1.0
  */
 class Reference_Hint {
 
@@ -51,6 +53,8 @@ class Reference_Hint {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $type     Reference type.
 	 * @param bool   $is_list  Whether the value holds a list of ids.
 	 * @param string $taxonomy Taxonomy a term hint is confined to, or ''.
@@ -63,6 +67,8 @@ class Reference_Hint {
 
 	/**
 	 * Build from the string form a module author writes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $notation For example 'post[]' or 'attachment'.
 	 * @return Reference_Hint|null Null when the type is not recognised.
@@ -98,6 +104,8 @@ class Reference_Hint {
 	/**
 	 * The reference type.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function type(): string {
@@ -106,6 +114,8 @@ class Reference_Hint {
 
 	/**
 	 * Whether the value holds a list of ids.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return bool
 	 */
@@ -118,6 +128,8 @@ class Reference_Hint {
 	 *
 	 * Attachments are posts: an attachment id and a post id share one id space,
 	 * so they must share one map bucket or a remap silently misses.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -145,6 +157,8 @@ class Reference_Hint {
 	 * not a term that went missing; it was never a reference. Warning about it
 	 * would bury the real warnings under noise.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	public function reports_unresolved(): bool {
@@ -153,6 +167,8 @@ class Reference_Hint {
 
 	/**
 	 * The taxonomy this hint is confined to, or '' when it is not.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */

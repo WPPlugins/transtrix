@@ -21,6 +21,7 @@ export { default as Notice } from './Notice';
 export { default as OptionRow, OptionList } from './OptionRow';
 export { default as PageHeader } from './PageHeader';
 export { default as Section, Split, Aside, Grid } from './Section';
+export { default as SiteCard } from './SiteCard';
 export {
 	default as Skeleton,
 	TableSkeleton,

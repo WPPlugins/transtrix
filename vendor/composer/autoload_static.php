@@ -39,6 +39,7 @@ class ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870
         'Transtrix\\Fullsite\\Serialized_Replacer' => __DIR__ . '/../..' . '/includes/Fullsite/Serialized_Replacer.php',
         'Transtrix\\Fullsite\\Tasks' => __DIR__ . '/../..' . '/includes/Fullsite/Tasks.php',
         'Transtrix\\Import\\Conflict_Resolver' => __DIR__ . '/../..' . '/includes/Import/Conflict_Resolver.php',
+        'Transtrix\\Import\\Import_Task' => __DIR__ . '/../..' . '/includes/Import/Import_Task.php',
         'Transtrix\\Import\\Restore_Point' => __DIR__ . '/../..' . '/includes/Import/Restore_Point.php',
         'Transtrix\\Import\\Three_Pass_Importer' => __DIR__ . '/../..' . '/includes/Import/Three_Pass_Importer.php',
         'Transtrix\\Media\\Media_Collector' => __DIR__ . '/../..' . '/includes/Media/Media_Collector.php',

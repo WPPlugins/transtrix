@@ -26,11 +26,15 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Adapters over the stepper. No archive logic lives here.
+ *
+ * @since 0.1.0
  */
 class Fullsite extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -111,6 +115,8 @@ class Fullsite extends Controller {
 	/**
 	 * What each layer would weigh.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response
 	 */
@@ -125,6 +131,8 @@ class Fullsite extends Controller {
 
 	/**
 	 * Begin a whole-site export.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -165,6 +173,8 @@ class Fullsite extends Controller {
 	/**
 	 * Advance a stepped job by one step.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
@@ -200,6 +210,8 @@ class Fullsite extends Controller {
 
 	/**
 	 * What this site would say about an archive before restoring it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -238,6 +250,8 @@ class Fullsite extends Controller {
 
 	/**
 	 * Begin a whole-site restore.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -290,6 +304,8 @@ class Fullsite extends Controller {
 	/**
 	 * Hand a finished export to its destination.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 * @return void
 	 */
@@ -322,6 +338,8 @@ class Fullsite extends Controller {
 	/**
 	 * Arguments for starting an export.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,array<string,mixed>>
 	 */
 	private function export_args(): array {
@@ -344,6 +362,8 @@ class Fullsite extends Controller {
 	/**
 	 * Arguments for starting a restore.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,array<string,mixed>>
 	 */
 	private function restore_args(): array {
@@ -365,6 +385,8 @@ class Fullsite extends Controller {
 
 	/**
 	 * Arguments for a step.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */

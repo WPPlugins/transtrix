@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * One page, one mount point: the app routes internally through the hash, so a
  * submenu is a link into a route rather than a second render callback.
+ *
+ * @since 0.1.0
  */
 class Admin_Page {
 
@@ -33,6 +35,8 @@ class Admin_Page {
 	/**
 	 * Hook the page up.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function register(): void {
@@ -43,6 +47,8 @@ class Admin_Page {
 
 	/**
 	 * Register the menu and its submenus.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -80,6 +86,8 @@ class Admin_Page {
 	 * logo is a full-colour 24px mark, so undo both. Runs on every admin screen
 	 * because the menu does.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function menu_icon_style(): void {
@@ -91,6 +99,8 @@ class Admin_Page {
 
 	/**
 	 * The mount point. Everything else is React.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -104,6 +114,8 @@ class Admin_Page {
 
 	/**
 	 * Enqueue the app on its own screen only.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $hook_suffix Current admin page.
 	 * @return void
@@ -170,6 +182,8 @@ class Admin_Page {
 	/**
 	 * Say so when the bundle has not been built, rather than rendering nothing.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function build_notice(): void {
@@ -180,6 +194,8 @@ class Admin_Page {
 
 	/**
 	 * Submenu titles, keyed by the hash route they open.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,string>
 	 */

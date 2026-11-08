@@ -22,6 +22,8 @@ defined( 'ABSPATH' ) || exit;
  * Unbounded lists — a two-hundred-thousand-path file list, the archive's entry
  * table — never come here. They live in the job's work directory, because an
  * option row is the wrong place for megabytes.
+ *
+ * @since 0.1.0
  */
 class Step_State {
 
@@ -37,6 +39,8 @@ class Step_State {
 
 	/**
 	 * Read a job's cursor.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return array<string,mixed>|null|WP_Error Null when there is none, WP_Error when it is unusable.
@@ -68,6 +72,8 @@ class Step_State {
 	/**
 	 * Write a job's cursor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string              $job_id Job id.
 	 * @param array<string,mixed> $state  Cursor.
 	 * @return void
@@ -81,6 +87,8 @@ class Step_State {
 
 	/**
 	 * Drop a job's cursor.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return void
@@ -96,6 +104,8 @@ class Step_State {
 	 * content is ever staged here: copying a site's uploads into a work
 	 * directory before archiving them needs twice the disk, on exactly the
 	 * hosts least likely to have it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return string|WP_Error Trailing-slashed path.
@@ -123,6 +133,8 @@ class Step_State {
 	/**
 	 * Remove a job's work directory and everything in it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 * @return void
 	 */
@@ -144,6 +156,8 @@ class Step_State {
 
 	/**
 	 * Option name for a job.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return string

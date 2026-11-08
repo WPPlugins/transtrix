@@ -16,11 +16,16 @@ defined( 'ABSPATH' ) || exit;
  * promise that you find out what will happen while it is still free to change
  * your mind. A restore that fails half way through is not recoverable by an
  * undo, so the checks that can be made up front all are.
+ *
+ * @since 0.1.0
  */
 class Environment_Guard {
 
 	/**
 	 * Check an archive's manifest against this site.
+	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 An older PHP on this site warns instead of blocking.
 	 *
 	 * @param array<string,mixed> $manifest   Archive manifest.
 	 * @param int                 $needs_bytes Space the restore needs.
@@ -32,15 +37,16 @@ class Environment_Guard {
 
 		$source_php = isset( $source['php'] ) ? (string) $source['php'] : '';
 
-		// By major.minor: a patch release never changes what code runs, and
-		// 8.2.10 refusing a package made on 8.2.12 only gets in the way.
+		// By major.minor: a patch release never changes what code runs. A warning,
+		// not a blocker: most sites run fine one minor back, and the host is not
+		// always the user's to change.
 		if ( '' !== $source_php && version_compare( self::minor( PHP_VERSION ), self::minor( $source_php ), '<' ) ) {
 			$findings[] = self::finding(
 				'php',
-				'blocker',
+				'notice',
 				sprintf(
 					/* translators: 1: source PHP version, 2: this site's PHP version. */
-					__( 'The package was made on PHP %1$s and this site runs PHP %2$s. Ask your host to update PHP to %1$s or newer, then try again.', 'transtrix' ),
+					__( 'The package was made on PHP %1$s and this site runs PHP %2$s. Most sites still work, but a plugin or theme that needs PHP %1$s may stop working. Updating PHP to %1$s or newer is safer.', 'transtrix' ),
 					$source_php,
 					PHP_VERSION
 				)
@@ -82,6 +88,8 @@ class Environment_Guard {
 	/**
 	 * Whether any finding blocks the restore.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<int,array<string,string>> $findings Findings.
 	 * @return bool
 	 */
@@ -97,6 +105,8 @@ class Environment_Guard {
 
 	/**
 	 * This site's environment, for an archive's manifest.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -121,6 +131,8 @@ class Environment_Guard {
 
 	/**
 	 * A differing table prefix is survivable, and worth saying out loud.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $source Source environment.
 	 * @return array<int,array<string,string>>
@@ -150,6 +162,8 @@ class Environment_Guard {
 
 	/**
 	 * Whether there is room to unpack.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $needs_bytes Bytes required.
 	 * @return array<int,array<string,string>>
@@ -196,6 +210,8 @@ class Environment_Guard {
 	/**
 	 * Which layers this site can actually take.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,array<string,string>>
 	 */
 	private static function check_filesystem(): array {
@@ -217,6 +233,8 @@ class Environment_Guard {
 	/**
 	 * A version cut to major.minor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $version Version string.
 	 * @return string
 	 */
@@ -226,6 +244,8 @@ class Environment_Guard {
 
 	/**
 	 * One finding.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $code    Machine-readable code.
 	 * @param string $level   'blocker' or 'notice'.

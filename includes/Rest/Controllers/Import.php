@@ -9,14 +9,16 @@ namespace Transtrix\Rest\Controllers;
 
 use Transtrix\Modules\Core\Core_Importer;
 use Transtrix\Import\Conflict_Resolver;
+use Transtrix\Import\Import_Task;
 use Transtrix\Import\Restore_Point;
 use Transtrix\Package\Package_Reader;
 use Transtrix\Package\Package_Store;
 use Transtrix\Plugin;
 use Transtrix\Rest\Upload_Validator;
 use Transtrix\Runner\Job;
-use Transtrix\Runner\Job_Cancelled;
 use Transtrix\Runner\Job_Store;
+use Transtrix\Runner\Step_Loop;
+use Transtrix\Runner\Step_State;
 use Transtrix\Settings;
 use WP_REST_Request;
 
@@ -28,11 +30,16 @@ defined( 'ABSPATH' ) || exit;
  * Upload is the highest-risk surface in the plugin, so it does nothing itself:
  * Upload_Validator decides whether the file is acceptable, Package_Store decides
  * where it lives, and Core_Importer does the importing.
+ *
+ * @since 0.1.0
  */
 class Import extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 Adds the import step route.
 	 *
 	 * @return void
 	 */
@@ -119,10 +126,36 @@ class Import extends Controller {
 				)
 			);
 		}
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/import/(?P<package_id>[a-f0-9]{32})/step',
+			array(
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'step' ),
+					'permission_callback' => array( $this, 'permission_check' ),
+					'args'                => array_merge(
+						$this->package_id_arg(),
+						$this->job_id_arg(),
+						array(
+							'token' => array(
+								'description'       => __( 'The token returned by the previous step.', 'transtrix' ),
+								'type'              => 'string',
+								'default'           => '',
+								'sanitize_callback' => 'sanitize_text_field',
+							),
+						)
+					),
+				),
+			)
+		);
 	}
 
 	/**
 	 * Accept a package file.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -152,6 +185,8 @@ class Import extends Controller {
 	 * whole file to the same checks a single upload gets. An offset that does
 	 * not match what is on disk is refused, so a retried piece is never
 	 * written twice.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -266,6 +301,8 @@ class Import extends Controller {
 	/**
 	 * Check a complete file and move it into the store.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $tmp        Path to the received file.
 	 * @param string $name       Name the browser gave it.
 	 * @param string $package_id Id to store it under; the upload id, so a
@@ -296,6 +333,8 @@ class Import extends Controller {
 
 	/**
 	 * What the UI needs to know about a stored package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $stored     Path to the stored package.
 	 * @param string $package_id Package id.
@@ -336,6 +375,8 @@ class Import extends Controller {
 	/**
 	 * Delete an uploaded package.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
@@ -368,6 +409,8 @@ class Import extends Controller {
 
 	/**
 	 * Report what importing the package would do.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -402,7 +445,10 @@ class Import extends Controller {
 	}
 
 	/**
-	 * Import the package.
+	 * Start importing the package. The browser then drives it with step().
+	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 Starts a stepped import instead of running it in one request.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -422,18 +468,17 @@ class Import extends Controller {
 			)
 		);
 
-		try {
-			$report = ( new Core_Importer( $context['module'], array( $this, 'can_write' ) ) )->import(
-				$context['job'],
-				$context['path'],
-				$context['strategy'],
-				$context['skip_missing']
-			);
-		} catch ( Job_Cancelled $cancelled ) {
-			return $this->error( 'transtrix_job_cancelled', __( 'The import stopped because its page was closed. Nothing it added was kept.', 'transtrix' ), 409 );
-		}
+		$task   = new Import_Task( $context['job']->id(), array( $this, 'can_write' ) );
+		$cursor = $task->plan(
+			array(
+				'path'         => $context['path'],
+				'module_id'    => $context['job']->module_id(),
+				'strategy'     => $context['strategy'],
+				'skip_missing' => $context['skip_missing'],
+			)
+		);
 
-		if ( is_wp_error( $report ) ) {
+		if ( is_wp_error( $cursor ) ) {
 			Job_Store::save(
 				$context['job'],
 				array(
@@ -442,28 +487,69 @@ class Import extends Controller {
 				)
 			);
 
-			return $this->from_engine( $report, 'transtrix_import_blocked' === $report->get_error_code() ? 409 : 400 );
+			return $this->from_engine( $cursor, 'transtrix_import_blocked' === $cursor->get_error_code() ? 409 : 400 );
 		}
+
+		Step_State::save( $context['job']->id(), $cursor );
 
 		$record = Job_Store::save(
 			$context['job'],
 			array(
-				'status'      => 'complete',
-				'counts'      => $report->counts(),
-				'failures'    => $report->failures(),
-				'warnings'    => $report->warnings(),
-				'finished_at' => gmdate( 'c' ),
+				'task'  => $task->id(),
+				'phase' => (string) $cursor['phase'],
+				'total' => (int) $cursor['import']['total'],
 			)
 		);
-
-		// Only on success: a failed or cancelled import keeps its file for a retry.
-		Job_Store::release_upload( $context['package_id'] );
 
 		return rest_ensure_response( $record );
 	}
 
 	/**
+	 * Import as much as one request allows, and report progress.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function step( WP_REST_Request $request ) {
+		$package_id = (string) $request['package_id'];
+		$owner      = $this->package_owner_check( $package_id );
+
+		if ( is_wp_error( $owner ) ) {
+			return $owner;
+		}
+
+		$job_id = (string) $request['job_id'];
+		$record = Job_Store::get( $job_id );
+
+		if ( null === $record || Import_Task::ID !== ( $record['task'] ?? '' ) || ( $record['package_id'] ?? '' ) !== $package_id || ! $this->owns_job( $record ) ) {
+			return $this->error( 'transtrix_job_not_found', __( 'That import was not found.', 'transtrix' ), 404 );
+		}
+
+		$result = Step_Loop::advance( $job_id, new Import_Task( $job_id, array( $this, 'can_write' ) ) );
+
+		if ( is_wp_error( $result ) ) {
+			return $this->from_engine( $result );
+		}
+
+		if ( empty( $result['complete'] ) ) {
+			return rest_ensure_response( $result );
+		}
+
+		// Only on success: a failed or cancelled import keeps its file for a retry.
+		if ( 'complete' === $result['status'] ) {
+			Job_Store::release_upload( $package_id );
+		}
+
+		// The finished report lives on the job record, not in the step shape.
+		return rest_ensure_response( array_merge( $result, (array) Job_Store::get( $job_id ) ) );
+	}
+
+	/**
 	 * Undo an import.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -502,6 +588,8 @@ class Import extends Controller {
 
 	/**
 	 * Everything a run or dry run needs, or the reason it cannot proceed.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return array<string,mixed>|\WP_Error
@@ -557,6 +645,8 @@ class Import extends Controller {
 	/**
 	 * Arguments shared by dry-run and run.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,array<string,mixed>>
 	 */
 	private function import_args(): array {
@@ -591,6 +681,8 @@ class Import extends Controller {
 	/**
 	 * The job id argument, used by rollback.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,array<string,mixed>>
 	 */
 	private function job_id_arg(): array {
@@ -614,6 +706,8 @@ class Import extends Controller {
 	 *
 	 * The plugin's capability may be an editor's, so each object is held to
 	 * the same check the post editor would make.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string, mixed> $postarr     The post about to be written.
 	 * @param int                  $existing_id The post being overwritten, or 0.

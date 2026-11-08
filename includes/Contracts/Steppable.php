@@ -22,11 +22,15 @@ defined( 'ABSPATH' ) || exit;
  * Deliberately not Module. A Steppable has no items, no per-item conflict
  * resolution and no partial rollback — routing it through the module system
  * would bend a contract four connectors are built on.
+ *
+ * @since 0.1.0
  */
 interface Steppable {
 
 	/**
 	 * A stable id, so a stored job can be resumed by a later request.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -34,6 +38,8 @@ interface Steppable {
 
 	/**
 	 * The starting cursor for a fresh run.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $args Caller's arguments.
 	 * @return array<string,mixed>|\WP_Error
@@ -51,6 +57,8 @@ interface Steppable {
 	 *   failures array  [ [ item, reason ], ... ] — named, never swallowed
 	 *   detail   array  optional; passed to the client as-is, never read here
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Cursor from the previous step.
 	 * @param Budget              $budget How much work this step may do.
 	 * @return array<string,mixed>|\WP_Error
@@ -60,6 +68,8 @@ interface Steppable {
 	/**
 	 * Close the work off once complete() is true.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Final cursor.
 	 * @return array<string,mixed>|\WP_Error Fields merged into the job record.
 	 */
@@ -67,6 +77,8 @@ interface Steppable {
 
 	/**
 	 * Throw away a cancelled or failed run's partial work.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor as far as it got.
 	 * @return void
@@ -78,6 +90,8 @@ interface Steppable {
 	 *
 	 * A restore that has begun swapping tables cannot be stopped half way.
 	 * Anything that can always be abandoned returns an empty array.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int,string>
 	 */

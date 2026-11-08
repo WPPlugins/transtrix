@@ -17,11 +17,15 @@ defined( 'ABSPATH' ) || exit;
  * local file is implemented now, on purpose: an interface written against one
  * real caller and two imagined ones is a guess, and the imagined ones are
  * exactly the shapes that turn out wrong.
+ *
+ * @since 0.1.0
  */
 interface Destination {
 
 	/**
 	 * A stable id.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -30,12 +34,16 @@ interface Destination {
 	/**
 	 * Human label for the UI.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function label(): string;
 
 	/**
 	 * Take delivery of a package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string              $path Path to the finished package.
 	 * @param array<string,mixed> $meta Package id, kind, size.

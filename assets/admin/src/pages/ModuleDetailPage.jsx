@@ -9,9 +9,7 @@ import {
 	Chip,
 	DefinitionList,
 	EmptyState,
-	Field,
 	Icon,
-	Input,
 	Notice,
 	OptionList,
 	Section,
@@ -38,7 +36,6 @@ const ModuleDetailPage = () => {
 	const [ selected, setSelected ] = useState( null );
 	// Ids picked inside a type, keyed by type. A type with no entry goes whole.
 	const [ picks, setPicks ] = useState( {} );
-	const [ limit, setLimit ] = useState( 500 );
 	// The modal owns the wait; dismissing it leaves the result on the page.
 	const [ showBuild, setShowBuild ] = useState( false );
 	const live = useRunningJob(
@@ -111,7 +108,6 @@ const ModuleDetailPage = () => {
 			module_id: item.id,
 			post_types: whole,
 			post_ids: postIds,
-			limit,
 		} );
 
 	const toggle = ( type ) =>
@@ -285,34 +281,6 @@ const ModuleDetailPage = () => {
 						</OptionList>
 					</Section>
 
-					<Section title={ __( 'Limits', 'transtrix' ) }>
-						<Card>
-							<Field
-								label={ __(
-									'Maximum items in this package',
-									'transtrix'
-								) }
-								htmlFor="transtrix-limit"
-								hint={ __(
-									'Large exports are safer in smaller batches. On very large sites, use WP-CLI, which never times out.',
-									'transtrix'
-								) }
-								style={ { maxWidth: 260 } }
-							>
-								<Input
-									id="transtrix-limit"
-									type="number"
-									min="1"
-									max="5000"
-									value={ limit }
-									onChange={ ( event ) =>
-										setLimit( Number( event.target.value ) )
-									}
-								/>
-							</Field>
-						</Card>
-					</Section>
-
 					{ !! job && ! showBuild && (
 						<Section style={ { marginTop: 32 } }>
 							<Notice tone={ job.counts?.failed ? 'warn' : 'ok' }>
@@ -413,10 +381,6 @@ const ModuleDetailPage = () => {
 									),
 								],
 								[ __( 'Items', 'transtrix' ), String( total ) ],
-								[
-									__( 'Maximum items', 'transtrix' ),
-									String( limit ),
-								],
 								...( job?.size
 									? [
 											[

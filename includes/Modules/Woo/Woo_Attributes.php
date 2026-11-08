@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  * init. A package whose terms arrive before their attribute exists loses every
  * one of them, so the definitions travel in the module payload and are created
  * before pass one. Everything goes through WooCommerce's own API.
+ *
+ * @since 0.1.0
  */
 class Woo_Attributes {
 
@@ -26,6 +28,8 @@ class Woo_Attributes {
 	 * All of them rather than only the ones the exported products use: the
 	 * list is a handful of rows, and an unused definition costs the target
 	 * nothing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -54,6 +58,8 @@ class Woo_Attributes {
 	 *
 	 * Matched by slug. An attribute that already exists is left exactly as the
 	 * target has it, type and all.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,mixed> $attributes Output of export() on the source site.
 	 * @return void

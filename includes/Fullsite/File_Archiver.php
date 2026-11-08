@@ -20,6 +20,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Nothing is ever copied into a staging directory before being archived. Doing
  * that needs twice the disk, on precisely the hosts that do not have it.
+ *
+ * @since 0.1.0
  */
 class File_Archiver {
 
@@ -44,6 +46,8 @@ class File_Archiver {
 	 * (180,000 files is common once plugins are counted), so each source is
 	 * split into the files directly in it, then each folder under it. Finding
 	 * the pieces only reads the top level of each source.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,string> $layers Layer ids.
 	 * @return array<int,array{path:string,root:string,prefix:string,shallow:bool}>
@@ -87,6 +91,8 @@ class File_Archiver {
 	/**
 	 * Append one piece's files to the list.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array{path:string,root:string,prefix:string,shallow:bool} $unit      From list_units().
 	 * @param string                                                    $list_path The list file.
 	 * @return array{count:int,bytes:int,layer:string}|null Null when the list cannot be written.
@@ -125,6 +131,8 @@ class File_Archiver {
 	/**
 	 * Total bytes a layer would contribute, without listing it to disk.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $layer Layer id.
 	 * @return array{count:int,bytes:int}
 	 */
@@ -147,6 +155,8 @@ class File_Archiver {
 
 	/**
 	 * Every readable file under a directory, skipping what must not travel.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $root Directory.
 	 * @return \Generator<string>
@@ -182,6 +192,8 @@ class File_Archiver {
 	/**
 	 * The readable files directly in a directory, not in folders under it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $dir Directory.
 	 * @return \Generator<string>
 	 */
@@ -198,6 +210,8 @@ class File_Archiver {
 
 	/**
 	 * Whether a file or folder stays out of every archive.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param \SplFileInfo      $current File or folder.
 	 * @param array<int,string> $skip    From skipped().
@@ -244,6 +258,8 @@ class File_Archiver {
 	 * package ever built — the classic way a hand-rolled backup plugin turns a
 	 * 200 MB site into a 4 GB download.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,string>
 	 */
 	public static function skipped(): array {
@@ -265,6 +281,8 @@ class File_Archiver {
 	/**
 	 * Directory names skipped wherever they occur.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,string>
 	 */
 	public static function skipped_names(): array {
@@ -279,6 +297,8 @@ class File_Archiver {
 	/**
 	 * How many entries a file of this size becomes.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $size File size.
 	 * @return int
 	 */
@@ -288,6 +308,8 @@ class File_Archiver {
 
 	/**
 	 * The entry name for one slice.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $name  Base entry name.
 	 * @param int    $part  Slice index.

@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * A plain value object for now. Persistence belongs with the resumable batch
  * work (invariant A8), which is Phase 2 — storing state before anything reads
  * it would be a guess at the schema.
+ *
+ * @since 0.1.0
  */
 class Job {
 
@@ -56,6 +58,8 @@ class Job {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $module_id  Module id.
 	 * @param int[]  $object_ids Object ids in scope.
 	 */
@@ -67,7 +71,25 @@ class Job {
 	}
 
 	/**
+	 * The same job again, in a later request of a stepped run.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string $id        Stored job id.
+	 * @param string $module_id Module id.
+	 * @return self
+	 */
+	public static function resume( string $id, string $module_id ): self {
+		$job     = new self( $module_id );
+		$job->id = $id;
+
+		return $job;
+	}
+
+	/**
 	 * Job id.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -78,6 +100,8 @@ class Job {
 	/**
 	 * Module id.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function module_id(): string {
@@ -86,6 +110,8 @@ class Job {
 
 	/**
 	 * Object ids in scope.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return int[]
 	 */
@@ -96,6 +122,8 @@ class Job {
 	/**
 	 * Replace the object ids, so before_export() can widen or narrow the job.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int[] $object_ids Object ids.
 	 * @return void
 	 */
@@ -105,6 +133,8 @@ class Job {
 
 	/**
 	 * Read a state value.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $key     State key.
 	 * @param mixed  $fallback Fallback when unset.
@@ -117,6 +147,8 @@ class Job {
 	/**
 	 * Write a state value.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $key   State key.
 	 * @param mixed  $value Value.
 	 * @return void
@@ -127,6 +159,8 @@ class Job {
 
 	/**
 	 * Creation timestamp.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */

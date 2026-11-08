@@ -12,9 +12,11 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Collects attachments into records plus raw bytes.
  *
- * Only the original file travels. Generated sizes are regenerated on the target
- * site, because shipping them doubles the package for files the target can make
- * itself.
+ * The generated sizes travel too: copying them on the target takes
+ * milliseconds, rebuilding them takes seconds per image.
+ *
+ * @since 0.1.0
+ * @since 0.2.0 Generated sizes and the image metadata travel with the original.
  */
 class Media_Collector {
 
@@ -34,6 +36,9 @@ class Media_Collector {
 
 	/**
 	 * Collect one attachment.
+	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 Also collects the generated sizes and their metadata.
 	 *
 	 * @param int $attachment_id Attachment id.
 	 * @return true|string True, or a reason it could not be collected.
@@ -81,11 +86,98 @@ class Media_Collector {
 			'post_date_gmt' => $post->post_date_gmt,
 		);
 
+		$metadata = $this->add_sizes( $attachment_id, $file );
+
+		if ( null !== $metadata ) {
+			$this->records[ $attachment_id ]['metadata'] = $metadata;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Collect the files named in an image's metadata, beside the original.
+	 *
+	 * A size whose file is gone is left out, so the target rebuilds it.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param int    $attachment_id Attachment id.
+	 * @param string $file          Absolute path of the attached file.
+	 * @return array<string,mixed>|null Metadata to ship, or null when there are no sizes.
+	 */
+	private function add_sizes( int $attachment_id, string $file ): ?array {
+		$meta = wp_get_attachment_metadata( $attachment_id );
+
+		if ( ! is_array( $meta ) || empty( $meta['sizes'] ) ) {
+			return null;
+		}
+
+		$dir   = trailingslashit( dirname( $file ) );
+		$sizes = array();
+
+		foreach ( $meta['sizes'] as $name => $size ) {
+			if ( is_array( $size ) && $this->add_sibling( $attachment_id, $dir, (string) ( $size['file'] ?? '' ) ) ) {
+				$sizes[ $name ] = $size;
+			}
+		}
+
+		if ( array() === $sizes ) {
+			return null;
+		}
+
+		// The unscaled upload behind a "-scaled" original; the attached file itself when there is none.
+		$original = wp_basename( (string) wp_get_original_image_path( $attachment_id ) );
+
+		return array(
+			'width'          => (int) $meta['width'],
+			'height'         => (int) $meta['height'],
+			'sizes'          => $sizes,
+			'original_image' => wp_basename( $file ) !== $original && $this->add_sibling( $attachment_id, $dir, $original ) ? $original : '',
+			'image_meta'     => $meta['image_meta'],
+		);
+	}
+
+	/**
+	 * Collect one file that sits beside the original.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param int    $attachment_id Attachment id.
+	 * @param string $dir           Trailing-slashed directory of the original.
+	 * @param string $name          File name from the metadata.
+	 * @return bool Whether the file is in the package.
+	 */
+	private function add_sibling( int $attachment_id, string $dir, string $name ): bool {
+		if ( '' === $name || wp_basename( $name ) !== $name ) {
+			return false;
+		}
+
+		$relative_path = 'media/' . $attachment_id . '/' . $name;
+
+		// Sizes with the same dimensions share one file.
+		if ( isset( $this->files[ $relative_path ] ) ) {
+			return true;
+		}
+
+		$sha256 = is_readable( $dir . $name ) ? hash_file( 'sha256', $dir . $name ) : false;
+
+		if ( false === $sha256 ) {
+			return false;
+		}
+
+		$this->files[ $relative_path ] = array(
+			'path'   => $dir . $name,
+			'sha256' => $sha256,
+		);
+
 		return true;
 	}
 
 	/**
 	 * Whether an attachment has already been collected.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $attachment_id Attachment id.
 	 * @return bool
@@ -97,6 +189,8 @@ class Media_Collector {
 	/**
 	 * The collected records.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function records(): array {
@@ -105,6 +199,8 @@ class Media_Collector {
 
 	/**
 	 * The collected files, keyed by package-relative path.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,array{path:string,sha256:string}>
 	 */

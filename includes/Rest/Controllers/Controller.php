@@ -22,6 +22,8 @@ defined( 'ABSPATH' ) || exit;
  * Controllers are adapters (invariant A10): each method here maps a request
  * onto an engine call that already exists and shapes the answer. No import or
  * export logic lives in this directory.
+ *
+ * @since 0.1.0
  */
 abstract class Controller {
 
@@ -33,6 +35,8 @@ abstract class Controller {
 	/**
 	 * Register this controller's routes.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	abstract public function register_routes(): void;
@@ -42,6 +46,8 @@ abstract class Controller {
 	 *
 	 * Nonce validation is the REST infrastructure's job — an authenticated
 	 * cookie request without a valid X-WP-Nonce never reaches this callback.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return true|WP_Error
@@ -66,6 +72,8 @@ abstract class Controller {
 	 * The configurable capability may be an editor's; these routes can
 	 * replace the whole site or widen access, so they never follow it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return true|WP_Error
 	 */
@@ -85,6 +93,8 @@ abstract class Controller {
 
 	/**
 	 * Full-site gate: an administrator, or a super admin on multisite.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return true|WP_Error
@@ -110,6 +120,8 @@ abstract class Controller {
 	 * whole-site job or package: a whole-site package holds the user table,
 	 * so it must never follow an editor's capability.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	protected function can_access_full_site(): bool {
@@ -123,6 +135,8 @@ abstract class Controller {
 	 * capability its own screens ask for, so an editor cannot export orders they
 	 * could not open. Payload types (orders, customers) are site-wide data, an
 	 * administrator's only, as they are on import.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Module $module The module the type belongs to.
 	 * @param string $type   Post type or payload type slug.
@@ -145,6 +159,8 @@ abstract class Controller {
 	/**
 	 * The error for a content type the current user may not export.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return WP_Error
 	 */
 	protected function type_forbidden(): WP_Error {
@@ -162,6 +178,8 @@ abstract class Controller {
 	 * hold orders and customers an editor may not export, so below
 	 * manage_options only the user's own runs are reachable.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $record Job record.
 	 * @return bool
 	 */
@@ -171,6 +189,8 @@ abstract class Controller {
 
 	/**
 	 * Whether the current user may download, import or delete this package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $package_id Package id.
 	 * @return true|WP_Error
@@ -193,6 +213,8 @@ abstract class Controller {
 	 * A whole-site package carries the user table and site secrets. One whose
 	 * manifest cannot be read is treated the same way.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $path Stored package path.
 	 * @return true|WP_Error
 	 */
@@ -209,6 +231,8 @@ abstract class Controller {
 	/**
 	 * The error a non-admin gets for a whole-site job or package.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return WP_Error
 	 */
 	protected function full_site_forbidden(): WP_Error {
@@ -222,6 +246,8 @@ abstract class Controller {
 	/**
 	 * An error the UI can switch on.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $code    Machine-readable code.
 	 * @param string $message Human message.
 	 * @param int    $status  HTTP status.
@@ -234,6 +260,8 @@ abstract class Controller {
 	/**
 	 * Re-shape an engine WP_Error so it carries an HTTP status.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param WP_Error $error  The engine's error.
 	 * @param int      $status HTTP status to attach.
 	 * @return WP_Error
@@ -244,6 +272,8 @@ abstract class Controller {
 
 	/**
 	 * The package id argument, shared by every /import/<id>/* route.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */

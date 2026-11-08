@@ -18,11 +18,15 @@ defined( 'ABSPATH' ) || exit;
  *
  * Both take the same arguments on purpose: a dry run that cannot be called
  * exactly like the real run is a dry run that will eventually disagree with it.
+ *
+ * @since 0.1.0
  */
 interface Importer {
 
 	/**
 	 * Report what importing the package would do, writing nothing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job    $job          The import job.
 	 * @param string $path         Package path.
@@ -34,6 +38,8 @@ interface Importer {
 
 	/**
 	 * Import the package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job    $job          The import job.
 	 * @param string $path         Package path.

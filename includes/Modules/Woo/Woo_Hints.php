@@ -15,11 +15,15 @@ defined( 'ABSPATH' ) || exit;
  * Attribute values are not here on purpose: variation attribute_pa_* meta,
  * _default_attributes and the term side of _product_attributes all name terms
  * by slug, which already means the same thing on every site.
+ *
+ * @since 0.1.0
  */
 class Woo_Hints {
 
 	/**
 	 * Meta key => reference type.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,string>
 	 */

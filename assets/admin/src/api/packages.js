@@ -1,3 +1,4 @@
+import { __ } from '@wordpress/i18n';
 import { request, config_ } from './client';
 
 export const startExport = ( body ) =>
@@ -50,10 +51,10 @@ const wait = ( ms ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
  */
 export const uploadPackage = async ( file, onProgress = () => {} ) => {
 	const limit = Number( config_.maxUpload || 2 * MB );
-	// As large as the server accepts, less room for the form fields: each
-	// piece is a full WordPress boot. The ceiling only bites on hosts that
-	// report no real limit.
-	const size = Math.max( MB, Math.min( limit - MB, 256 * MB ) );
+	// Under PHP's limit, less room for the form fields. The 32 MB ceiling is
+	// for what PHP cannot see: proxies like Cloudflare (100 MB body cap) and
+	// their timeouts drop large requests long before PHP's limit.
+	const size = Math.max( MB, Math.min( limit - MB, 32 * MB ) );
 	const uploadId = uploadIdFor( file );
 
 	let offset = 0;
@@ -113,8 +114,67 @@ export const uploadPackage = async ( file, onProgress = () => {} ) => {
 export const dryRunPackage = ( packageId, body ) =>
 	request( `/import/${ packageId }/dry-run`, { method: 'POST', body } );
 
-export const runPackage = ( packageId, body ) =>
-	request( `/import/${ packageId }/run`, { method: 'POST', body } );
+/**
+ * Import a stored package and resolve with the finished job.
+ *
+ * The server imports in short steps, each well inside any host's time
+ * limit, and this asks for the next one until the import ends.
+ *
+ * @param {string} packageId Stored package.
+ * @param {Object} body      Conflict strategy and options.
+ */
+export const runPackage = async ( packageId, body ) => {
+	const job = await request( `/import/${ packageId }/run`, {
+		method: 'POST',
+		body,
+	} );
+
+	let token = '';
+	let failures = 0;
+
+	for (;;) {
+		let step;
+
+		try {
+			step = await request( `/import/${ packageId }/step`, {
+				method: 'POST',
+				body: { job_id: job.id, token },
+			} );
+		} catch ( error ) {
+			// As for the upload: no answer or a 5xx is worth another go, and
+			// the server's step lock makes asking twice safe.
+			const transient = ! error.status || error.status >= 500;
+
+			if ( ! transient || ++failures > 5 ) {
+				throw error;
+			}
+
+			await wait( 1000 * 2 ** failures );
+			continue;
+		}
+
+		failures = 0;
+		token = step.token;
+
+		if ( ! step.complete ) {
+			continue;
+		}
+
+		if ( 'complete' === step.status ) {
+			return step;
+		}
+
+		throw new Error(
+			'cancelled' === step.status
+				? __(
+						'The import stopped because its page was closed. Nothing it added was kept.',
+						'transtrix'
+				  )
+				: ( step.failures || [] ).slice( -1 )[ 0 ]?.reason ||
+				  __( 'The import stopped before it finished.', 'transtrix' )
+		);
+	}
+};
 
 export const rollbackPackage = ( packageId, jobId ) =>
 	request( `/import/${ packageId }/rollback`, {

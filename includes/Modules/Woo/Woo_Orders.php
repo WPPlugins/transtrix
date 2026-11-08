@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
  * written with stock, coupon usage and sales counts marked as already
  * recorded, no payment gateway is called, its totals are kept exactly as they
  * were rather than recalculated, and the importer blocks all mail while it runs.
+ *
+ * @since 0.1.0
  */
 class Woo_Orders {
 
@@ -99,6 +101,8 @@ class Woo_Orders {
 	/**
 	 * The payload slice for the chosen types.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string[] $types Chosen payload type slugs.
 	 * @return array<string,mixed>
 	 */
@@ -166,6 +170,8 @@ class Woo_Orders {
 	/**
 	 * One page of order ids, any status, oldest first.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $page Page, from 1.
 	 * @return int[]
 	 */
@@ -188,6 +194,8 @@ class Woo_Orders {
 
 	/**
 	 * One order, its items, refunds and notes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param \WC_Order $order The order.
 	 * @return array<string,mixed>
@@ -249,6 +257,8 @@ class Woo_Orders {
 	/**
 	 * Every item of an order or refund, by type.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param \WC_Abstract_Order $order Order or refund.
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -273,6 +283,8 @@ class Woo_Orders {
 	/**
 	 * Custom meta of an order or item, as key/value pairs.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param \WC_Data $data Order, refund or item.
 	 * @return array<int,array{key:string,value:mixed}>
 	 */
@@ -291,6 +303,8 @@ class Woo_Orders {
 
 	/**
 	 * A customer: the account, its profile and its addresses. No password.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $user_id User id.
 	 * @return array<string,mixed>|null Null when the user is gone.
@@ -321,6 +335,8 @@ class Woo_Orders {
 	/**
 	 * A WC_DateTime as a timestamp, or null.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param mixed $date Date object or nothing.
 	 * @return int|null
 	 */
@@ -333,6 +349,8 @@ class Woo_Orders {
 	/**
 	 * How many objects an import would create.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $payload The package payload.
 	 * @return int
 	 */
@@ -342,6 +360,8 @@ class Woo_Orders {
 
 	/**
 	 * Write customers, then orders.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $payload The package payload.
 	 * @param Id_Map              $map     Complete id map.
@@ -373,6 +393,8 @@ class Woo_Orders {
 	 * Match a customer by email, or create the account.
 	 *
 	 * An existing account is never changed: the person may already shop here.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record  Customer record.
 	 * @param Id_Map              $map     Id map.
@@ -447,6 +469,8 @@ class Woo_Orders {
 
 	/**
 	 * Create one order with its items, refunds and notes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record  Order record.
 	 * @param string              $source  Source site URL.
@@ -544,6 +568,8 @@ class Woo_Orders {
 	/**
 	 * Recreate one refund as a record. No money moves and nothing is restocked.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param \WC_Order           $order   The new parent order.
 	 * @param array<string,mixed> $record  Refund record.
 	 * @param Id_Map              $map     Id map.
@@ -582,6 +608,8 @@ class Woo_Orders {
 	/**
 	 * Recreate one order note with its original date and author.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param \WC_Order           $order  The new order.
 	 * @param array<string,mixed> $record Note record.
 	 * @return void
@@ -609,6 +637,8 @@ class Woo_Orders {
 
 	/**
 	 * Add items to an order or refund, products remapped.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param \WC_Abstract_Order             $order The order or refund.
 	 * @param array<int,array<string,mixed>> $items Item records.
@@ -653,6 +683,8 @@ class Woo_Orders {
 	/**
 	 * Set plain props through their setters, skipping any WooCommerce lacks.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param \WC_Order           $order The order.
 	 * @param array<string,mixed> $props Prop => value.
 	 * @return void
@@ -668,6 +700,8 @@ class Woo_Orders {
 	/**
 	 * Set dates after status, so saving does not stamp them with "now".
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param \WC_Order           $order The order.
 	 * @param array<string,mixed> $dates Prop => timestamp.
 	 * @return void
@@ -682,6 +716,8 @@ class Woo_Orders {
 
 	/**
 	 * Set a billing or shipping address field by field.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param \WC_Order|\WC_Customer $record  Order or customer.
 	 * @param string                 $type    'billing' or 'shipping'.
@@ -701,6 +737,8 @@ class Woo_Orders {
 	/**
 	 * Add meta pairs.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param \WC_Data                       $data Order or item.
 	 * @param array<int,array<string,mixed>> $meta Meta pairs.
 	 * @return void
@@ -717,6 +755,8 @@ class Woo_Orders {
 
 	/**
 	 * Delete orders, refunds or customers this import created.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $kind KIND_ORDER or KIND_CUSTOMER.
 	 * @param int[]  $ids  Ids, newest first.
@@ -758,6 +798,8 @@ class Woo_Orders {
 	/**
 	 * Whether an imported customer account is now used for more than the import.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $user_id User id.
 	 * @return bool
 	 */
@@ -784,6 +826,8 @@ class Woo_Orders {
 
 	/**
 	 * Counts for the module card.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,int>
 	 */

@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * Extraction is the highest-risk operation this plugin performs: a package is
  * an arbitrary archive. Every entry name is checked before extraction, and the
  * entry list is an allow-list rather than whatever the zip happens to contain.
+ *
+ * @since 0.1.0
  */
 class Package_Reader {
 
@@ -65,6 +67,8 @@ class Package_Reader {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $path Path to the package zip.
 	 */
 	public function __construct( string $path ) {
@@ -79,6 +83,8 @@ class Package_Reader {
 	 * archive: it would need a second copy of the site on disk before deciding
 	 * what to do with it. A restore needs to know the kind first, and that is
 	 * one entry.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $path Package path.
 	 * @return array<string,mixed>|WP_Error
@@ -129,6 +135,8 @@ class Package_Reader {
 	 * a WP Travel Engine package with the core module's hints leaves every
 	 * package, gallery and service id pointing at the source site.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $path Package path.
 	 * @return string Empty when the manifest does not say.
 	 */
@@ -140,6 +148,8 @@ class Package_Reader {
 
 	/**
 	 * Extract and validate the package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return true|WP_Error
 	 */
@@ -252,7 +262,38 @@ class Package_Reader {
 	}
 
 	/**
+	 * Open a package an earlier request of the same import already validated.
+	 *
+	 * Extracting and checksumming again on every step would spend each step's
+	 * time on the same work. Only a directory this class made is accepted.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string $work_dir Directory validate() extracted into.
+	 * @return self|WP_Error
+	 */
+	public static function reopen( string $work_dir ) {
+		$store = Package_Store::dir();
+		$real  = realpath( $work_dir );
+
+		if ( is_wp_error( $store ) || false === $real || 1 !== preg_match( '#^extract-[A-Za-z0-9]{12}$#', basename( $real ) )
+			|| realpath( $store . 'work' ) !== dirname( $real ) || ! is_readable( $real . '/manifest.json' ) ) {
+			return new WP_Error( 'transtrix_package_gone', __( 'The unpacked package is no longer on this site. Start the import again.', 'transtrix' ) );
+		}
+
+		$decoded = json_decode( (string) file_get_contents( $real . '/manifest.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
+
+		$reader           = new self( '' );
+		$reader->work_dir = trailingslashit( $real );
+		$reader->manifest = Manifest::from_array( is_array( $decoded ) ? $decoded : array() );
+
+		return $reader;
+	}
+
+	/**
 	 * The validated manifest.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return Manifest|null Null when the package has not validated.
 	 */
@@ -262,6 +303,8 @@ class Package_Reader {
 
 	/**
 	 * The post records the package carries.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -275,6 +318,8 @@ class Package_Reader {
 	 * Referenced by id from a meta value rather than assigned to any post, so
 	 * they do not appear in a post record's own terms.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function terms(): array {
@@ -286,6 +331,8 @@ class Package_Reader {
 	 *
 	 * Empty for packages written before settings travelled.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int|string,array<string,mixed>>
 	 */
 	public function settings(): array {
@@ -294,6 +341,8 @@ class Package_Reader {
 
 	/**
 	 * The module's own payload. Empty for packages written before it existed.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int|string,mixed>
 	 */
@@ -304,6 +353,8 @@ class Package_Reader {
 	/**
 	 * The media records the package carries.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function media(): array {
@@ -313,6 +364,8 @@ class Package_Reader {
 	/**
 	 * Where the package was extracted, so media files can be read back.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string Empty string when the package has not validated.
 	 */
 	public function work_dir(): string {
@@ -321,6 +374,8 @@ class Package_Reader {
 
 	/**
 	 * Decode one JSON file from the extracted package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $relative_path Path inside the package.
 	 * @return array<int,array<string,mixed>>
@@ -344,6 +399,8 @@ class Package_Reader {
 	/**
 	 * Remove the extracted copy.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function cleanup(): void {
@@ -363,6 +420,8 @@ class Package_Reader {
 	 * Scoped to the work directory: it only ever contains what is_safe_entry()
 	 * allowed through, which is why a recursive delete is safe here and would
 	 * not be anywhere else.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $dir Directory to remove.
 	 * @return void
@@ -388,6 +447,8 @@ class Package_Reader {
 	 * Every validate() removes its copy when the run ends; one older than a day
 	 * was left by a fatal error or a timeout.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public static function sweep_stale(): void {
@@ -409,6 +470,8 @@ class Package_Reader {
 	 *
 	 * The allow-list is the real defence; the traversal checks are the belt to
 	 * its braces, because an allow-list is only as good as the next edit to it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string   $entry    Entry name from the archive.
 	 * @param string[] $prefixes Directory prefixes allowed for this package kind.
@@ -440,6 +503,8 @@ class Package_Reader {
 
 	/**
 	 * Stream one entry to disk, stopping once the running total passes the cap.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param ZipArchive $zip     Open archive.
 	 * @param string     $entry   Entry name.
@@ -480,6 +545,8 @@ class Package_Reader {
 
 	/**
 	 * Create a private directory to extract into.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string|WP_Error Trailing-slashed path, or an error.
 	 */

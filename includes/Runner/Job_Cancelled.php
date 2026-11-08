@@ -11,6 +11,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The page that started the job closed or reloaded, and the job stops with it.
+ *
+ * @since 0.1.0
  */
 class Job_Cancelled extends \RuntimeException {
 
@@ -19,6 +21,8 @@ class Job_Cancelled extends \RuntimeException {
 	 *
 	 * Job_Store::status() reads past the object cache, so the next update()
 	 * in this request also sees the cancel instead of overwriting it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return void

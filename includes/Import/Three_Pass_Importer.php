@@ -17,6 +17,7 @@ use Transtrix\Reference\Reference_Hint;
 use Transtrix\Reference\Reference_Walker;
 use Transtrix\Result\Dry_Run_Result;
 use Transtrix\Result\Report;
+use Transtrix\Runner\Budget;
 use Transtrix\Runner\Job;
 use Transtrix\Runner\Job_Cancelled;
 use Transtrix\Runner\Job_Store;
@@ -31,6 +32,14 @@ defined( 'ABSPATH' ) || exit;
  * pass 3 links structure. A single-pass import cannot avoid writing an id for
  * an object that does not exist yet, which is the bug this product exists to
  * fix. Collapsing these passes is a STOP condition, not an optimisation.
+ *
+ * Invariant A8: the passes run in steps. Each pass walks the package's records
+ * by position, and the position, the id map and the report are a cursor a
+ * later request picks up from, so no host's time limit decides how large an
+ * import can be. A pass still finishes for every record before the next starts.
+ *
+ * @since 0.1.0
+ * @since 0.2.0 Imports in resumable steps.
  */
 class Three_Pass_Importer {
 
@@ -77,18 +86,18 @@ class Three_Pass_Importer {
 	private $restore;
 
 	/**
-	 * Meta held back from pass 1, keyed by new post id.
+	 * Posts written in pass 1, source id => new id. Passes 2 and 3 touch only these.
 	 *
-	 * @var array<int,array<string,mixed>>
-	 */
-	private $held_meta = array();
-
-	/**
-	 * Records that reached pass 2, keyed by new post id.
-	 *
-	 * @var array<int,array<string,mixed>>
+	 * @var array<int,int>
 	 */
 	private $imported = array();
+
+	/**
+	 * The package's posts, media and payload, read once per step.
+	 *
+	 * @var array<string,array<int|string,mixed>>|null
+	 */
+	private $lists = null;
 
 	/**
 	 * Taxonomies the package uses that this site does not register.
@@ -116,6 +125,8 @@ class Three_Pass_Importer {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Package_Reader    $package      A validated package.
 	 * @param Module            $module       The module whose hints apply.
 	 * @param Conflict_Resolver $resolver     Conflict strategy.
@@ -136,6 +147,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * Report what the import would do, writing nothing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return Dry_Run_Result
 	 */
@@ -179,13 +192,65 @@ class Three_Pass_Importer {
 	}
 
 	/**
-	 * Run the import.
+	 * Run the whole import in this request: the CLI's way, and the tests'.
+	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 Runs through start() and step(), the same path the REST import takes.
 	 *
 	 * @return Report
 	 * @throws Job_Cancelled When the job is cancelled mid-run; writes so far are rolled back.
 	 */
 	public function run(): Report {
-		$report = new Report();
+		$cursor = $this->start();
+
+		while ( 'done' !== $cursor['phase'] ) {
+			$cursor = $this->step( $cursor, Budget::start() );
+		}
+
+		return Report::from_array( $cursor['report'] );
+	}
+
+	/**
+	 * The cursor a fresh import starts from.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function start(): array {
+		return array(
+			'phase'              => 'create',
+			'at'                 => 0,
+			'total'              => array_sum( array_column( $this->segments(), 2 ) ),
+			'map'                => array(),
+			'imported'           => array(),
+			'missing_taxonomies' => array(),
+			'report'             => array(),
+		);
+	}
+
+	/**
+	 * Write records until the budget runs out, and say where to carry on.
+	 *
+	 * Always writes at least one record, so a budget spent before it starts
+	 * still moves the import forward.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<string,mixed> $cursor From start() or the previous step.
+	 * @param Budget              $budget How long this step may run.
+	 * @return array<string,mixed> The next cursor; phase 'done' once finished.
+	 * @throws Job_Cancelled When the job is cancelled; everything written so far is rolled back.
+	 */
+	public function step( array $cursor, Budget $budget ): array {
+		$this->map                = Id_Map::from_array( (array) $cursor['map'] );
+		$this->imported           = array_map( 'intval', (array) $cursor['imported'] );
+		$this->missing_taxonomies = (array) $cursor['missing_taxonomies'];
+		$this->restore            = Restore_Point::load( $this->job->id() ) ?? new Restore_Point( $this->job->id() );
+		$this->lists              = null;
+		$report                   = Report::from_array( (array) $cursor['report'] );
+
+		$this->job->set_state( 'imported_ids', array_values( $this->imported ) );
 
 		// An import never emails anyone. Creating a booking or an order fires
 		// the same hooks a real checkout does, and a customer must not get a
@@ -196,42 +261,34 @@ class Three_Pass_Importer {
 		add_filter( 'woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX );
 		add_filter( 'woocommerce_defer_transactional_emails', '__return_false', PHP_INT_MAX );
 
-		$payload = $this->package->payload();
-
-		if ( $this->skip_missing && array() !== $this->missing_types() ) {
-			$report->add_warning(
-				$this->module->label(),
-				sprintf(
-					/* translators: %s: comma-separated content type names. */
-					__( 'Not imported, because this site has no place to store them: %s.', 'transtrix' ),
-					implode( ', ', $this->missing_types() )
-				)
-			);
-		}
-
-		if ( ! $this->may_write_site() && array() !== array_filter( $payload ) ) {
-			$payload = array();
-			$report->add_warning(
-				$this->module->label(),
-				__( 'Orders, customers and store settings in this package were not imported. Only an administrator can import them.', 'transtrix' )
-			);
-		}
-
-		// Term counts once at the end, not after every post: each recount is a
+		// Term counts once per step, not after every post: each recount is a
 		// query per term, and an import assigns thousands of terms.
 		wp_defer_term_counting( true );
 
+		$segments = $this->segments();
+		$at       = (int) $cursor['at'];
+		$phase    = '';
+
 		try {
-			$this->phase( 'create' );
-			$this->module->before_import( $this->job, $payload );
-			$this->pass_one_create( $report );
-			$this->phase( 'remap' );
-			$this->pass_two_remap( $report );
-			$this->phase( 'link' );
-			$this->pass_three_link();
-			$this->job->set_state( 'imported_ids', array_keys( $this->imported ) );
-			$this->phase( 'payload' );
-			$this->module->import_payload( $this->job, $payload, $this->map, $this->restore, $report );
+			do {
+				$unit = self::locate( $segments, $at );
+
+				if ( null === $unit ) {
+					break;
+				}
+
+				if ( $unit[0] !== $phase ) {
+					$phase = $unit[0];
+					$this->phase( $phase );
+				} else {
+					Job_Cancelled::check( $this->job->id() );
+				}
+
+				$this->write( $unit[0], $unit[1], $unit[2], $report );
+				++$at;
+			} while ( ! $budget->spent() );
+
+			$this->restore->save();
 		} catch ( Job_Cancelled $cancelled ) {
 			// The page closed mid-import: undo what was written so far.
 			$this->restore->rollback( $this->module );
@@ -243,18 +300,218 @@ class Three_Pass_Importer {
 			remove_filter( 'woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX );
 			remove_filter( 'woocommerce_defer_transactional_emails', '__return_false', PHP_INT_MAX );
 		}
+
+		$next = self::locate( $segments, $at );
+
+		return array(
+			'phase'              => null === $next ? 'done' : $next[0],
+			'at'                 => $at,
+			'total'              => (int) $cursor['total'],
+			'map'                => $this->map->to_array(),
+			'imported'           => $this->imported,
+			'missing_taxonomies' => $this->missing_taxonomies,
+			'report'             => $report->to_array(),
+		);
+	}
+
+	/**
+	 * The import as an ordered list of runs: phase, what it walks, how many.
+	 *
+	 * Counts come from the package and this site's registered types, so every
+	 * step of one import sees the same list and a position means the same record.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return array<int,array{0:string,1:string,2:int}>
+	 */
+	private function segments(): array {
+		$posts    = count( $this->lists()['posts'] );
+		$payload  = $this->lists()['payload'];
+		$segments = array(
+			array( 'create', 'setup', 1 ),
+			array( 'create', 'media', count( $this->lists()['media'] ) ),
+			array( 'create', 'posts', $posts ),
+			array( 'remap', 'posts', $posts ),
+			array( 'link', 'posts', $posts ),
+		);
+
+		$order = $this->module->payload_order();
+
+		if ( array() === $order ) {
+			$segments[] = array( 'payload', '', 1 );
+		}
+
+		foreach ( $order as $key ) {
+			$segments[] = array( 'payload', (string) $key, count( (array) ( $payload[ $key ] ?? array() ) ) );
+		}
+
+		$segments[] = array( 'restore-point', 'finish', 1 );
+
+		return $segments;
+	}
+
+	/**
+	 * Which run and record a position falls on.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<int,array{0:string,1:string,2:int}> $segments From segments().
+	 * @param int                                       $at       Position.
+	 * @return array{0:string,1:string,2:int}|null Phase, run, index; null past the end.
+	 */
+	private static function locate( array $segments, int $at ): ?array {
+		foreach ( $segments as $segment ) {
+			if ( $at < $segment[2] ) {
+				return array( $segment[0], $segment[1], $at );
+			}
+
+			$at -= $segment[2];
+		}
+
+		return null;
+	}
+
+	/**
+	 * The package's lists, read once per step rather than once per record.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return array<string,array<int|string,mixed>>
+	 */
+	private function lists(): array {
+		if ( null === $this->lists ) {
+			$this->lists = array(
+				'posts'   => $this->posts(),
+				'media'   => $this->package->media(),
+				'payload' => $this->may_write_site() ? $this->package->payload() : array(),
+			);
+		}
+
+		return $this->lists;
+	}
+
+	/**
+	 * Write one record of one run.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string $phase  Phase slug.
+	 * @param string $run    What the phase walks: setup, media, posts, a payload key, finish.
+	 * @param int    $index  Position inside that run.
+	 * @param Report $report Outcome report.
+	 * @return void
+	 */
+	private function write( string $phase, string $run, int $index, Report $report ): void {
+		$posts = $this->lists()['posts'];
+
+		if ( 'setup' === $run ) {
+			$this->setup( $report );
+		} elseif ( 'media' === $run ) {
+			$this->create_media( (array) $this->lists()['media'][ $index ], $report );
+		} elseif ( 'create' === $phase ) {
+			$this->create_post( (array) $posts[ $index ], $report );
+		} elseif ( 'remap' === $phase ) {
+			$this->remap_post( (array) $posts[ $index ], $report );
+		} elseif ( 'link' === $phase ) {
+			$this->link_post( (array) $posts[ $index ] );
+		} elseif ( 'payload' === $phase ) {
+			$this->import_payload( $run, $index, $report );
+		} else {
+			$this->finish( $report );
+		}
+	}
+
+	/**
+	 * Before the first record: what every later record is keyed by.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param Report $report Outcome report.
+	 * @return void
+	 */
+	private function setup( Report $report ): void {
+		if ( $this->skip_missing && array() !== $this->missing_types() ) {
+			$report->add_warning(
+				$this->module->label(),
+				sprintf(
+					/* translators: %s: comma-separated content type names. */
+					__( 'Not imported, because this site has no place to store them: %s.', 'transtrix' ),
+					implode( ', ', $this->missing_types() )
+				)
+			);
+		}
+
+		if ( ! $this->may_write_site() && array() !== array_filter( $this->package->payload() ) ) {
+			$report->add_warning(
+				$this->module->label(),
+				__( 'Orders, customers and store settings in this package were not imported. Only an administrator can import them.', 'transtrix' )
+			);
+		}
+
+		if ( ! $this->may_upload() && array() !== $this->lists()['media'] ) {
+			$report->add_warning( __( 'Media', 'transtrix' ), __( 'Images and files were left out: your account cannot upload files.', 'transtrix' ) );
+		}
+
+		$this->module->before_import( $this->job, $this->lists()['payload'] );
+		$this->merge_shared_settings();
+		$this->create_standalone_terms();
+	}
+
+	/**
+	 * Whether this run may add media.
+	 *
+	 * Held to the importing user's caps: no media for an account that cannot upload files.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return bool
+	 */
+	private function may_upload(): bool {
+		return null === $this->can_write || current_user_can( 'upload_files' );
+	}
+
+	/**
+	 * Hand the module the next slice of its payload.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param string $key    Payload key being walked, '' for the whole payload at once.
+	 * @param int    $index  Position in that list.
+	 * @param Report $report Outcome report.
+	 * @return void
+	 */
+	private function import_payload( string $key, int $index, Report $report ): void {
+		$payload = $this->lists()['payload'];
+		$slice   = $payload;
+
+		if ( '' !== $key ) {
+			foreach ( $this->module->payload_order() as $listed ) {
+				$slice[ $listed ] = array();
+			}
+
+			$slice[ $key ] = array_slice( array_values( (array) ( $payload[ $key ] ?? array() ) ), $index, 1 );
+		}
+
+		$this->module->import_payload( $this->job, $slice, $this->map, $this->restore, $report );
+	}
+
+	/**
+	 * After the last record: what the module rebuilds from everything written.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param Report $report Outcome report.
+	 * @return void
+	 */
+	private function finish( Report $report ): void {
 		$this->report_missing_taxonomies( $report );
 
-		$this->phase( 'restore-point' );
-		$this->restore->save();
 		$this->job->set_state( 'restore_point', $this->job->id() );
 		// after_import() needs to know what was written: a plugin that caches
 		// per object (WooCommerce caches a product's type) cached it in pass
 		// one, before the terms that decide it were linked in pass three.
-		$this->job->set_state( 'imported_ids', array_keys( $this->imported ) );
+		$this->job->set_state( 'imported_ids', array_values( $this->imported ) );
 		$this->module->after_import( $this->job, $report );
-
-		return $report;
 	}
 
 	/**
@@ -264,6 +521,8 @@ class Three_Pass_Importer {
 	 * and leaves rows nothing on the site can show, edit or delete. So a
 	 * missing plugin is a stop, not a warning.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[] Sentences a site owner can act on. Empty when the import may run.
 	 */
 	public function blockers(): array {
@@ -272,6 +531,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * Package types this site does not register.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -291,6 +552,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * The package's records this run will import.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -313,6 +576,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * Blockers, with or without the types this site does not register.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param bool $skip_missing Whether records of a missing type are left out.
 	 * @return string[]
@@ -379,6 +644,8 @@ class Three_Pass_Importer {
 	/**
 	 * Record which pass is running, so a client polling the job can show it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $phase Phase slug.
 	 * @return void
 	 */
@@ -391,6 +658,8 @@ class Three_Pass_Importer {
 	/**
 	 * The restore point for this run.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return Restore_Point
 	 */
 	public function restore_point(): Restore_Point {
@@ -400,6 +669,8 @@ class Three_Pass_Importer {
 	/**
 	 * The id map this run built.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return Id_Map
 	 */
 	public function id_map(): Id_Map {
@@ -407,110 +678,121 @@ class Three_Pass_Importer {
 	}
 
 	/**
-	 * Pass 1 — create media, terms and posts. No references are written yet.
+	 * Pass 1, media — one file, matched by checksum before it is sideloaded.
 	 *
-	 * @param Report $report Outcome report.
+	 * @since 0.2.0
+	 *
+	 * @param array<string,mixed> $record One media record.
+	 * @param Report              $report Outcome report.
 	 * @return void
 	 */
-	private function pass_one_create( Report $report ): void {
-		$this->merge_shared_settings();
-		$this->create_standalone_terms();
-
-		// Held to the importing user's caps: no media for an account that cannot upload files.
-		if ( null === $this->can_write || current_user_can( 'upload_files' ) ) {
-			( new Media_Importer( $this->package->work_dir() ) )
-				->import( $this->package->media(), $this->map, $report, $this->restore );
-		} elseif ( array() !== $this->package->media() ) {
-			$report->add_warning( __( 'Media', 'transtrix' ), __( 'Images and files were left out: your account cannot upload files.', 'transtrix' ) );
-		}
-
-		foreach ( $this->posts() as $record ) {
-			Job_Cancelled::check( $this->job->id() );
-
-			$this->create_terms( $record );
-
-			$decision = $this->resolver->resolve( $record );
-			$old_id   = isset( $record['id'] ) ? (int) $record['id'] : 0;
-
-			if ( 'skip' === $decision['action'] ) {
-				$this->map->add( Reference_Hint::TYPE_POST, $old_id, (int) $decision['existing_id'] );
-				$report->add_skipped();
-				continue;
-			}
-
-			$postarr = array(
-				'post_type'     => (string) ( $record['post_type'] ?? 'post' ),
-				'post_title'    => (string) ( $record['post_title'] ?? '' ),
-				'post_name'     => (string) ( $record['post_name'] ?? '' ),
-				'post_status'   => (string) ( $record['post_status'] ?? 'draft' ),
-				'post_content'  => (string) ( $record['post_content'] ?? '' ),
-				'post_excerpt'  => (string) ( $record['post_excerpt'] ?? '' ),
-				'post_date_gmt' => (string) ( $record['post_date_gmt'] ?? '' ),
-				// Parent, menu order and terms are pass 3. Meta is pass 2.
-				'post_parent'   => 0,
-			);
-
-			$existing_id = 'update' === $decision['action'] ? (int) $decision['existing_id'] : 0;
-
-			if ( null !== $this->can_write && ! call_user_func( $this->can_write, $postarr, $existing_id ) ) {
-				$report->add_failure( $this->label( $record ), __( 'You are not allowed to create or change this item.', 'transtrix' ) );
-				continue;
-			}
-
-			if ( 'update' === $decision['action'] ) {
-				$this->restore->record_updated_post( (int) $decision['existing_id'] );
-				$postarr['ID'] = (int) $decision['existing_id'];
-				$new_id        = wp_update_post( wp_slash( $postarr ), true );
-			} else {
-				// The source slug travels, so a second import of the same package
-				// recognises what it already created — the resolver matches on slug.
-				// create-new is the one strategy that wants a fresh one, since a
-				// deliberate duplicate must not collide with its original.
-				if ( Conflict_Resolver::CREATE_NEW === $this->resolver->strategy() ) {
-					unset( $postarr['post_name'] );
-				}
-
-				$new_id = wp_insert_post( wp_slash( $postarr ), true );
-			}
-
-			if ( is_wp_error( $new_id ) ) {
-				$report->add_failure( $this->label( $record ), $new_id->get_error_message() );
-				continue;
-			}
-
-			$new_id = (int) $new_id;
-
-			if ( 'update' === $decision['action'] ) {
-				$report->add_updated();
-			} else {
-				$this->restore->record_created_post( $new_id );
-				$report->add_created();
-			}
-
-			$this->map->add( Reference_Hint::TYPE_POST, $old_id, $new_id );
-			$this->held_meta[ $new_id ] = isset( $record['meta'] ) && is_array( $record['meta'] ) ? $record['meta'] : array();
-			$this->imported[ $new_id ]  = $record;
+	private function create_media( array $record, Report $report ): void {
+		if ( $this->may_upload() ) {
+			( new Media_Importer( $this->package->work_dir() ) )->import( array( $record ), $this->map, $report, $this->restore );
 		}
 	}
 
 	/**
-	 * Pass 2 — rewrite every reference against the now-complete map.
+	 * Pass 1 — create one post and its terms. No references are written yet.
 	 *
-	 * @param Report $report Outcome report.
+	 * @since 0.2.0
+	 *
+	 * @param array<string,mixed> $record One post record.
+	 * @param Report              $report Outcome report.
 	 * @return void
 	 */
-	private function pass_two_remap( Report $report ): void {
+	private function create_post( array $record, Report $report ): void {
+		$this->create_terms( $record );
+
+		$decision = $this->resolver->resolve( $record );
+		$old_id   = isset( $record['id'] ) ? (int) $record['id'] : 0;
+
+		if ( 'skip' === $decision['action'] ) {
+			$this->map->add( Reference_Hint::TYPE_POST, $old_id, (int) $decision['existing_id'] );
+			$report->add_skipped();
+			return;
+		}
+
+		$postarr = array(
+			'post_type'     => (string) ( $record['post_type'] ?? 'post' ),
+			'post_title'    => (string) ( $record['post_title'] ?? '' ),
+			'post_name'     => (string) ( $record['post_name'] ?? '' ),
+			'post_status'   => (string) ( $record['post_status'] ?? 'draft' ),
+			'post_content'  => (string) ( $record['post_content'] ?? '' ),
+			'post_excerpt'  => (string) ( $record['post_excerpt'] ?? '' ),
+			'post_date_gmt' => (string) ( $record['post_date_gmt'] ?? '' ),
+			// Parent, menu order and terms are pass 3. Meta is pass 2.
+			'post_parent'   => 0,
+		);
+
+		$existing_id = 'update' === $decision['action'] ? (int) $decision['existing_id'] : 0;
+
+		if ( null !== $this->can_write && ! call_user_func( $this->can_write, $postarr, $existing_id ) ) {
+			$report->add_failure( $this->label( $record ), __( 'You are not allowed to create or change this item.', 'transtrix' ) );
+			return;
+		}
+
+		if ( 'update' === $decision['action'] ) {
+			$this->restore->record_updated_post( (int) $decision['existing_id'] );
+			$postarr['ID'] = (int) $decision['existing_id'];
+			$new_id        = wp_update_post( wp_slash( $postarr ), true );
+		} else {
+			// The source slug travels, so a second import of the same package
+			// recognises what it already created — the resolver matches on slug.
+			// create-new is the one strategy that wants a fresh one, since a
+			// deliberate duplicate must not collide with its original.
+			if ( Conflict_Resolver::CREATE_NEW === $this->resolver->strategy() ) {
+				unset( $postarr['post_name'] );
+			}
+
+			$new_id = wp_insert_post( wp_slash( $postarr ), true );
+		}
+
+		if ( is_wp_error( $new_id ) ) {
+			$report->add_failure( $this->label( $record ), $new_id->get_error_message() );
+			return;
+		}
+
+		$new_id = (int) $new_id;
+
+		if ( 'update' === $decision['action'] ) {
+			$report->add_updated();
+		} else {
+			$this->restore->record_created_post( $new_id );
+			$report->add_created();
+		}
+
+		$this->map->add( Reference_Hint::TYPE_POST, $old_id, $new_id );
+		$this->imported[ $old_id ] = $new_id;
+	}
+
+	/**
+	 * Pass 2 — rewrite one post's references against the now-complete map.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<string,mixed> $record One post record.
+	 * @param Report              $report Outcome report.
+	 * @return void
+	 */
+	private function remap_post( array $record, Report $report ): void {
+		$old_id = isset( $record['id'] ) ? (int) $record['id'] : 0;
+
+		if ( ! isset( $this->imported[ $old_id ] ) ) {
+			return;
+		}
+
+		$new_id = $this->imported[ $old_id ];
+		$meta   = isset( $record['meta'] ) && is_array( $record['meta'] ) ? $record['meta'] : array();
 		$walker = new Reference_Walker();
-		$blocks = new Block_Reference_Walker();
 		$map    = $this->map;
-		$hints  = $this->module->reference_hints();
 
 		// Hint keys may address a path inside a value, so they are grouped by the
 		// meta key they start with: one meta value can carry more than one
 		// reference in different places.
 		$by_key = array();
 
-		foreach ( $hints as $hint_key => $notation ) {
+		foreach ( $this->module->reference_hints() as $hint_key => $notation ) {
 			$parsed = Hint_Path::split( (string) $hint_key );
 			$hint   = Reference_Hint::from( (string) $notation );
 
@@ -522,127 +804,132 @@ class Three_Pass_Importer {
 			}
 		}
 
-		foreach ( $this->held_meta as $new_id => $meta ) {
-			foreach ( $meta as $key => $values ) {
-				if ( self::is_protected_meta( (string) $key ) ) {
-					continue;
-				}
-
-				// Hidden (_-prefixed) meta skips the content filters. A user who may
-				// not post unfiltered HTML (an editor on multisite) only writes it
-				// where WordPress itself would let them.
-				if ( null !== $this->can_write && ! current_user_can( 'unfiltered_html' ) && '_thumbnail_id' !== $key
-					&& \is_protected_meta( (string) $key, 'post' ) && ! current_user_can( 'edit_post_meta', $new_id, (string) $key ) ) {
-					$report->add_warning(
-						$this->label( $this->imported[ $new_id ] ) . ' › ' . $key,
-						__( 'This hidden field was left out: only an administrator can import it.', 'transtrix' )
-					);
-					continue;
-				}
-
-				$rules = isset( $by_key[ $key ] ) ? $by_key[ $key ] : array();
-
-				delete_post_meta( $new_id, (string) $key );
-
-				foreach ( (array) $values as $value ) {
-					$unresolved = array();
-
-					// More than one rule can apply to one meta key, so they are
-					// collected into a single failure rather than one per rule.
-					foreach ( $rules as $rule ) {
-						$value = Hint_Path::rewrite_at(
-							$value,
-							$rule['segments'],
-							static function ( $leaf ) use ( $walker, $rule, $map, &$unresolved ) {
-								$rewritten = $walker->rewrite( $leaf, $rule['hint'], $map );
-
-								if ( $rule['hint']->reports_unresolved() ) {
-									$unresolved = array_merge( $unresolved, $rewritten['unresolved'] );
-								}
-
-								return $rewritten['value'];
-							}
-						);
-					}
-
-					if ( array() !== $unresolved ) {
-						// A warning, not a failure: the object is written and
-						// stands. Only the link to something the package does
-						// not contain could not be followed.
-						$report->add_warning(
-							$this->label( $this->imported[ $new_id ] ) . ' › ' . $key,
-							sprintf(
-								/* translators: %s: comma-separated list of ids. */
-								__( 'These linked items could not be found: %s', 'transtrix' ),
-								implode( ', ', array_unique( $unresolved ) )
-							)
-						);
-					}
-
-					add_post_meta( $new_id, (string) $key, wp_slash( $value ) );
-				}
-			}
-
-			$record  = $this->imported[ $new_id ];
-			$content = (string) ( $record['post_content'] ?? '' );
-
-			if ( '' === $content ) {
+		foreach ( $meta as $key => $values ) {
+			if ( self::is_protected_meta( (string) $key ) ) {
 				continue;
 			}
 
-			$rewritten = $blocks->rewrite( $content, $this->map );
-
-			if ( $rewritten['value'] !== $content ) {
-				wp_update_post(
-					array(
-						'ID'           => $new_id,
-						'post_content' => wp_slash( $rewritten['value'] ),
-					)
+			// Hidden (_-prefixed) meta skips the content filters. A user who may
+			// not post unfiltered HTML (an editor on multisite) only writes it
+			// where WordPress itself would let them.
+			if ( null !== $this->can_write && ! current_user_can( 'unfiltered_html' ) && '_thumbnail_id' !== $key
+				&& \is_protected_meta( (string) $key, 'post' ) && ! current_user_can( 'edit_post_meta', $new_id, (string) $key ) ) {
+				$report->add_warning(
+					$this->label( $record ) . ' › ' . $key,
+					__( 'This hidden field was left out: only an administrator can import it.', 'transtrix' )
 				);
+				continue;
 			}
+
+			$rules = isset( $by_key[ $key ] ) ? $by_key[ $key ] : array();
+
+			delete_post_meta( $new_id, (string) $key );
+
+			foreach ( (array) $values as $value ) {
+				$unresolved = array();
+
+				// More than one rule can apply to one meta key, so they are
+				// collected into a single failure rather than one per rule.
+				foreach ( $rules as $rule ) {
+					$value = Hint_Path::rewrite_at(
+						$value,
+						$rule['segments'],
+						static function ( $leaf ) use ( $walker, $rule, $map, &$unresolved ) {
+							$rewritten = $walker->rewrite( $leaf, $rule['hint'], $map );
+
+							if ( $rule['hint']->reports_unresolved() ) {
+								$unresolved = array_merge( $unresolved, $rewritten['unresolved'] );
+							}
+
+							return $rewritten['value'];
+						}
+					);
+				}
+
+				if ( array() !== $unresolved ) {
+					// A warning, not a failure: the object is written and
+					// stands. Only the link to something the package does
+					// not contain could not be followed.
+					$report->add_warning(
+						$this->label( $record ) . ' › ' . $key,
+						sprintf(
+							/* translators: %s: comma-separated list of ids. */
+							__( 'These linked items could not be found: %s', 'transtrix' ),
+							implode( ', ', array_unique( $unresolved ) )
+						)
+					);
+				}
+
+				add_post_meta( $new_id, (string) $key, wp_slash( $value ) );
+			}
+		}
+
+		$content = (string) ( $record['post_content'] ?? '' );
+
+		if ( '' === $content ) {
+			return;
+		}
+
+		$rewritten = ( new Block_Reference_Walker() )->rewrite( $content, $this->map );
+
+		if ( $rewritten['value'] !== $content ) {
+			wp_update_post(
+				array(
+					'ID'           => $new_id,
+					'post_content' => wp_slash( $rewritten['value'] ),
+				)
+			);
 		}
 	}
 
 	/**
-	 * Pass 3 — parents, menu order and taxonomy assignment.
+	 * Pass 3 — one post's parent, menu order and taxonomy assignment.
 	 *
+	 * @since 0.2.0
+	 *
+	 * @param array<string,mixed> $record One post record.
 	 * @return void
 	 */
-	private function pass_three_link(): void {
-		foreach ( $this->imported as $new_id => $record ) {
-			$old_parent = isset( $record['post_parent'] ) ? (int) $record['post_parent'] : 0;
-			$new_parent = $old_parent > 0 ? $this->map->get( Reference_Hint::TYPE_POST, $old_parent ) : null;
+	private function link_post( array $record ): void {
+		$old_id = isset( $record['id'] ) ? (int) $record['id'] : 0;
 
-			wp_update_post(
-				array(
-					'ID'          => $new_id,
-					'post_parent' => null === $new_parent ? 0 : $new_parent,
-					'menu_order'  => isset( $record['menu_order'] ) ? (int) $record['menu_order'] : 0,
-				)
-			);
+		if ( ! isset( $this->imported[ $old_id ] ) ) {
+			return;
+		}
 
-			foreach ( isset( $record['terms'] ) && is_array( $record['terms'] ) ? $record['terms'] : array() as $taxonomy => $terms ) {
-				$taxonomy = (string) $taxonomy;
+		$new_id     = $this->imported[ $old_id ];
+		$old_parent = isset( $record['post_parent'] ) ? (int) $record['post_parent'] : 0;
+		$new_parent = $old_parent > 0 ? $this->map->get( Reference_Hint::TYPE_POST, $old_parent ) : null;
 
-				if ( ! taxonomy_exists( $taxonomy ) || ! $this->may_use_taxonomy( $taxonomy, 'assign_terms' ) ) {
-					continue;
+		wp_update_post(
+			array(
+				'ID'          => $new_id,
+				'post_parent' => null === $new_parent ? 0 : $new_parent,
+				'menu_order'  => isset( $record['menu_order'] ) ? (int) $record['menu_order'] : 0,
+			)
+		);
+
+		foreach ( isset( $record['terms'] ) && is_array( $record['terms'] ) ? $record['terms'] : array() as $taxonomy => $terms ) {
+			$taxonomy = (string) $taxonomy;
+
+			if ( ! taxonomy_exists( $taxonomy ) || ! $this->may_use_taxonomy( $taxonomy, 'assign_terms' ) ) {
+				continue;
+			}
+
+			// By id, and only terms pass 1 created or found: a slug would let
+			// wp_set_object_terms() create terms no restore point records.
+			$term_ids = array();
+
+			foreach ( (array) $terms as $term ) {
+				$found = isset( $term['slug'] ) && '' !== $term['slug'] ? get_term_by( 'slug', (string) $term['slug'], $taxonomy ) : false;
+
+				if ( $found instanceof \WP_Term ) {
+					$term_ids[] = (int) $found->term_id;
 				}
+			}
 
-				// By id, and only terms pass 1 created or found: a slug would let
-				// wp_set_object_terms() create terms no restore point records.
-				$term_ids = array();
-
-				foreach ( (array) $terms as $term ) {
-					$found = isset( $term['slug'] ) && '' !== $term['slug'] ? get_term_by( 'slug', (string) $term['slug'], $taxonomy ) : false;
-
-					if ( $found instanceof \WP_Term ) {
-						$term_ids[] = (int) $found->term_id;
-					}
-				}
-
-				if ( array() !== $term_ids ) {
-					wp_set_object_terms( $new_id, $term_ids, $taxonomy, false );
-				}
+			if ( array() !== $term_ids ) {
+				wp_set_object_terms( $new_id, $term_ids, $taxonomy, false );
 			}
 		}
 	}
@@ -652,6 +939,8 @@ class Three_Pass_Importer {
 	 *
 	 * Only what the target lacks: a key it already has keeps its value, so an
 	 * import never rewrites this site's own settings.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -694,6 +983,8 @@ class Three_Pass_Importer {
 	 * Lists are unioned by value rather than by index, so two sites' lists
 	 * of sleep modes combine instead of one overwriting the other's slots.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param mixed $target The local value.
 	 * @param mixed $source The carried value.
 	 * @return mixed
@@ -727,6 +1018,8 @@ class Three_Pass_Importer {
 	/**
 	 * Report every taxonomy the package needed that this site does not have.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Report $report Outcome report.
 	 * @return void
 	 */
@@ -746,6 +1039,8 @@ class Three_Pass_Importer {
 	 * but a term named by id inside a meta value does, and it is attached to
 	 * nothing, so it arrives in its own list rather than on a record. They are
 	 * created before anything else so the id map is complete when pass 2 runs.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -767,6 +1062,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * Create one term, or map an existing one, recording old id => new id.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string              $taxonomy Taxonomy name.
 	 * @param array<string,mixed> $term     One term entry.
@@ -823,6 +1120,8 @@ class Three_Pass_Importer {
 	/**
 	 * Create a record's assigned terms, parents first.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $record One post record.
 	 * @return void
 	 */
@@ -840,6 +1139,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * Every source id the package can resolve on its own.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,array<string,mixed>> $posts Post records.
 	 * @param array<int,array<string,mixed>> $media Media records.
@@ -859,6 +1160,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * Ids a record references that neither the package nor this site can supply.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record   One post record.
 	 * @param array<int,bool>     $in_scope Ids the package carries.
@@ -896,6 +1199,8 @@ class Three_Pass_Importer {
 	 * A per-object check means the run is held to the importing user's caps,
 	 * which may be an editor's. Site-wide data is an administrator's.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	private function may_write_site(): bool {
@@ -904,6 +1209,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * Whether this run may create or assign terms in a taxonomy.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $taxonomy Taxonomy name.
 	 * @param string $cap      'edit_terms' or 'assign_terms'.
@@ -924,6 +1231,8 @@ class Three_Pass_Importer {
 	 * this plugin's own markers. A forged _wp_attached_file would point an
 	 * attachment at any file in uploads, which deleting it then removes.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $key Meta key.
 	 * @return bool
 	 */
@@ -934,6 +1243,8 @@ class Three_Pass_Importer {
 
 	/**
 	 * A human label for a record, for the report.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record One post record.
 	 * @return string

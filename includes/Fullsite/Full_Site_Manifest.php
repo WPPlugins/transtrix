@@ -20,11 +20,15 @@ defined( 'ABSPATH' ) || exit;
  * depending on when their table was reached. Every tool in this category has
  * that property. Recording the window, and saying so in the report, is the part
  * that is ours to get right.
+ *
+ * @since 0.1.0
  */
 class Full_Site_Manifest {
 
 	/**
 	 * Build the manifest for a finished archive.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed>            $cursor  Final cursor.
 	 * @param array<int,array<string,mixed>> $entries Archive entries.
@@ -68,6 +72,8 @@ class Full_Site_Manifest {
 
 	/**
 	 * Read a manifest out of an opened archive.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param \ZipArchive $zip Archive.
 	 * @return array<string,mixed>|null

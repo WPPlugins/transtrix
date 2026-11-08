@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * The package directory is reported but not settable: a client-supplied path is
  * a traversal foot-gun, and no user has ever needed their packages somewhere
  * else badly enough to earn that risk.
+ *
+ * @since 0.1.0
  */
 class Settings {
 
@@ -33,6 +35,8 @@ class Settings {
 
 	/**
 	 * Defaults, taken from the prototype's settings screen.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -50,6 +54,8 @@ class Settings {
 	/**
 	 * Every setting, defaults filled in.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,mixed>
 	 */
 	public static function all(): array {
@@ -60,6 +66,8 @@ class Settings {
 
 	/**
 	 * One setting.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $key Setting name.
 	 * @return mixed
@@ -72,6 +80,8 @@ class Settings {
 
 	/**
 	 * Write settings, dropping anything not in the schema.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $values Incoming values.
 	 * @return array<string,mixed> The settings as stored.
@@ -95,6 +105,8 @@ class Settings {
 	/**
 	 * The capability a request must hold, never weaker than the floor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public static function capability(): string {
@@ -105,6 +117,8 @@ class Settings {
 
 	/**
 	 * Coerce one value into its allowed shape.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $key   Setting name.
 	 * @param mixed  $value Incoming value.

@@ -20,6 +20,8 @@ defined( 'ABSPATH' ) || exit;
  * the *keys* of a map rather than its values — WP Travel Engine prices a
  * package as `prices => { <term id> => 450 }`, so the id that has to be
  * remapped is the array key and nothing in the value is an id at all.
+ *
+ * @since 0.1.0
  */
 class Hint_Path {
 
@@ -40,6 +42,8 @@ class Hint_Path {
 	/**
 	 * Split a hint key into its meta key and the path inside the value.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $hint_key For example 'wp_travel_engine_setting.map.image_url'.
 	 * @return array{key:string,segments:string[]}
 	 */
@@ -59,6 +63,8 @@ class Hint_Path {
 	 * A key is a scalar, so the callback receives it alone. Two source keys can
 	 * map onto one local id — the same term already existing under two slugs —
 	 * and the last one wins, which is what merging two rows onto one term means.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed    $value    The map whose keys are ids.
 	 * @param string[] $segments Remaining path, applied to each value.
@@ -88,6 +94,8 @@ class Hint_Path {
 
 	/**
 	 * Apply a callback to the value at a path, leaving everything else alone.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed    $value    The whole meta value.
 	 * @param string[] $segments Path segments; empty means the whole value.
@@ -135,6 +143,8 @@ class Hint_Path {
 	 *
 	 * Used by the exporter to pull in the media a post references.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param mixed    $value    The whole meta value.
 	 * @param string[] $segments Path segments; empty means the whole value.
 	 * @return int[]
@@ -157,6 +167,8 @@ class Hint_Path {
 
 	/**
 	 * Every integer id inside a value, whatever shape it is in.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed $value Any value.
 	 * @return int[]

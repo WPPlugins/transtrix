@@ -16,11 +16,15 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Past jobs, whether they were started from the UI or from WP-CLI.
+ *
+ * @since 0.1.0
  */
 class History extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -51,6 +55,8 @@ class History extends Controller {
 
 	/**
 	 * The most recent jobs.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response

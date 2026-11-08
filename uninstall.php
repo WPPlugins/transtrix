@@ -12,6 +12,8 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
  * than globals, which is also what stops them colliding with anything else
  * WordPress has loaded by uninstall time.
  *
+ * @since 0.1.0
+ *
  * @return void
  */
 function transtrix_uninstall_site() {
@@ -90,6 +92,8 @@ function transtrix_uninstall_site() {
 
 /**
  * Delete a directory and everything in it.
+ *
+ * @since 0.1.0
  *
  * @param string $dir Directory.
  * @return void

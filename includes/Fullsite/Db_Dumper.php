@@ -20,6 +20,8 @@ defined( 'ABSPATH' ) || exit;
  * database count past every row it already skipped — the last page of a large
  * table costs as much as the whole table. Tables with no usable single-column
  * key fall back to OFFSET and that degradation is documented rather than hidden.
+ *
+ * @since 0.1.0
  */
 class Db_Dumper {
 
@@ -43,6 +45,8 @@ class Db_Dumper {
 	 *
 	 * Options and users go first so that the part of the dump most likely to be
 	 * consistent is taken closest to the snapshot's start.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<int,string>
 	 */
@@ -83,6 +87,8 @@ class Db_Dumper {
 	 * itself by having its own options and posts tables; everything under its
 	 * prefix is its, not this site's. Multisite subsites (wp_2_) are this
 	 * network's own and stay.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,string> $tables Tables under this site's prefix.
 	 * @return array<int,string>
@@ -126,6 +132,8 @@ class Db_Dumper {
 	 * this table is paged by offset at all) fixes the order; a table with no
 	 * key at all is ordered by every column.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $table Table name.
 	 * @return string Backticked column list.
 	 */
@@ -167,6 +175,8 @@ class Db_Dumper {
 	 * string makes a dump that only fails at restore time, which is the worst
 	 * moment to find out.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $table Table name.
 	 * @return string
 	 */
@@ -184,6 +194,8 @@ class Db_Dumper {
 
 	/**
 	 * A single-column key this table can be paged by, if it has one.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $table Table name.
 	 * @return string Empty when the table must be paged by offset.
@@ -207,6 +219,8 @@ class Db_Dumper {
 	 *
 	 * MySQL's own statistics, in one query: COUNT(*) reads every row of every
 	 * InnoDB table, which on a large site takes longer than a request has.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,string> $tables Table names.
 	 * @return int
@@ -241,6 +255,8 @@ class Db_Dumper {
 	 * is still a value. Rewriting a rendered INSERT means string-replacing
 	 * inside escaped serialized data, which corrupts every serialized option it
 	 * touches — the precise failure the replacer exists to prevent.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $table  Table name.
 	 * @param string $column Cursor column, or empty for offset paging.
@@ -305,6 +321,8 @@ class Db_Dumper {
 
 	/**
 	 * Whether a row is one of the things that must not travel.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string              $table Table name.
 	 * @param array<string,mixed> $row   Row.

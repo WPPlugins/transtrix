@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
  * status, from core's own table. Every object's content and meta is still read
  * through the WordPress API, and through the owning plugin's API where one
  * exists.
+ *
+ * @since 0.1.0
  */
 class Object_Query {
 
@@ -34,12 +36,15 @@ class Object_Query {
 	/**
 	 * Ids of the posts an export should consider.
 	 *
+	 * @since 0.1.0
+	 * @since 0.2.0 Unlimited by default; 0 means no limit.
+	 *
 	 * @param string[] $post_types Post types to include.
-	 * @param int      $limit      Maximum number of ids.
+	 * @param int      $limit      Maximum number of ids, or 0 for all.
 	 * @param string[] $statuses   Post statuses to include.
 	 * @return int[]
 	 */
-	public static function ids( array $post_types, int $limit = 500, array $statuses = self::STATUSES ): array {
+	public static function ids( array $post_types, int $limit = 0, array $statuses = self::STATUSES ): array {
 		global $wpdb;
 
 		$post_types = array_values( array_filter( array_map( 'sanitize_key', $post_types ) ) );
@@ -56,7 +61,7 @@ class Object_Query {
 			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the slots are generated placeholders, the values are bound below.
 			"SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( {$type_slots} ) AND post_status IN ( {$status_slots} ) ORDER BY ID ASC LIMIT %d",
 			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			array_merge( $post_types, $statuses, array( max( 1, $limit ) ) )
+			array_merge( $post_types, $statuses, array( $limit > 0 ? $limit : PHP_INT_MAX ) )
 		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- see the class docblock: a display filter must not be able to shrink an export.
@@ -68,6 +73,8 @@ class Object_Query {
 	 *
 	 * Same table, same reasoning as ids(): a display filter must not be able to
 	 * hide a row the export would have taken.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string[] $post_types Post types to include.
 	 * @param string   $search     Title fragment, optional.
@@ -138,6 +145,8 @@ class Object_Query {
 	 *
 	 * The picker sends ids the browser chose, so they are checked against the
 	 * same table before any of them reaches the exporter.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int[]    $post_ids   Ids to check.
 	 * @param string[] $post_types Post types the module owns.

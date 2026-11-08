@@ -17,11 +17,15 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The settings screen's contract.
+ *
+ * @since 0.1.0
  */
 class Settings extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -49,6 +53,8 @@ class Settings extends Controller {
 	/**
 	 * Current settings, plus the read-only facts the screen shows.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return \WP_REST_Response
 	 */
 	public function get_settings() {
@@ -57,6 +63,8 @@ class Settings extends Controller {
 
 	/**
 	 * Write settings.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response
@@ -76,6 +84,8 @@ class Settings extends Controller {
 	/**
 	 * Settings plus the package directory, which is reported and never set.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $settings Stored settings.
 	 * @return array<string,mixed>
 	 */
@@ -90,6 +100,8 @@ class Settings extends Controller {
 
 	/**
 	 * The writable settings, as a REST args schema.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */

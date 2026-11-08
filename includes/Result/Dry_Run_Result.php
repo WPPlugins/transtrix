@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Counts are produced by the same resolver the real run uses, so a dry run that
  * says "3 updated" and a run that updates 4 is a bug, not a rounding difference.
+ *
+ * @since 0.1.0
  */
 class Dry_Run_Result {
 
@@ -53,6 +55,8 @@ class Dry_Run_Result {
 	/**
 	 * Record a reason the import must not run.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $reason A sentence the site owner can act on.
 	 * @return void
 	 */
@@ -63,6 +67,8 @@ class Dry_Run_Result {
 	/**
 	 * Reasons the import cannot run. Empty when it may.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function blockers(): array {
@@ -71,6 +77,8 @@ class Dry_Run_Result {
 
 	/**
 	 * Record the types that, left out, would let the import run.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string[] $types Post type slugs.
 	 * @return void
@@ -83,6 +91,8 @@ class Dry_Run_Result {
 	 * Types the import could leave out to get past its blockers. Empty when
 	 * leaving them out would not help.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function skippable(): array {
@@ -91,6 +101,8 @@ class Dry_Run_Result {
 
 	/**
 	 * Record a planned action.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $action One of create, update, skip, media.
 	 * @return void
@@ -103,6 +115,8 @@ class Dry_Run_Result {
 
 	/**
 	 * Record references that would be left pointing at nothing.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $item Item label, so the UI can name it.
 	 * @param int[]  $ids  Ids that would not resolve.
@@ -120,6 +134,8 @@ class Dry_Run_Result {
 	/**
 	 * Planned counts.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,int>
 	 */
 	public function counts(): array {
@@ -128,6 +144,8 @@ class Dry_Run_Result {
 
 	/**
 	 * One planned count.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $action Action name.
 	 * @return int
@@ -138,6 +156,8 @@ class Dry_Run_Result {
 
 	/**
 	 * References that would not resolve.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,int[]>
 	 */

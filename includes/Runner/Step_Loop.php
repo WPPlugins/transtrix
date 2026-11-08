@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * This class must never learn what a table, a file or an archive is. The moment
  * it does, it has stopped being the generic part and the three callers start
  * paying for each other's special cases.
+ *
+ * @since 0.1.0
  */
 class Step_Loop {
 
@@ -35,6 +37,8 @@ class Step_Loop {
 	 * and gets the current progress back with no work done. Safe to call with a
 	 * stale token for the same reason — a retry after a client-side timeout is
 	 * normal traffic, not an error the UI should have to reason about.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string    $job_id Job id.
 	 * @param Steppable $task   The work.
@@ -72,6 +76,8 @@ class Step_Loop {
 	/**
 	 * Abandon a run and throw away its partial work.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string    $job_id Job id.
 	 * @param Steppable $task   The work.
 	 * @return void
@@ -91,6 +97,8 @@ class Step_Loop {
 	/**
 	 * Whether a job may still be cancelled.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string    $job_id Job id.
 	 * @param Steppable $task   The work.
 	 * @return bool
@@ -109,6 +117,8 @@ class Step_Loop {
 
 	/**
 	 * The locked part: load the cursor, delegate, persist, heartbeat.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string    $job_id Job id.
 	 * @param Steppable $task   The work.
@@ -190,6 +200,8 @@ class Step_Loop {
 	/**
 	 * Mark a job failed with a named reason.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 * @param string $reason Why.
 	 * @return void
@@ -223,6 +235,8 @@ class Step_Loop {
 	 * Without this the job reads 'running' until the stall timeout. Saved
 	 * progress is kept, so the garbage sweep can throw away what it staged:
 	 * cleaning up here could run out of memory again.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return void
@@ -264,6 +278,8 @@ class Step_Loop {
 	 *
 	 * The token is the server's, not the client's — a client that owns a step
 	 * index can replay one. The client only ever echoes this back.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string              $job_id   Job id.
 	 * @param array<string,mixed> $record   Job record.

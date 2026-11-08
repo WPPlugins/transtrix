@@ -40,6 +40,8 @@ defined( 'ABSPATH' ) || exit;
  * persisted — PHP cannot serialize a hashing context and has no crc32_combine,
  * so mid-entry resume would mean hand-rolling GF(2) matrix arithmetic. Anything
  * too big for one step is split into several entries instead.
+ *
+ * @since 0.1.0
  */
 class Stream_Zip_Writer {
 
@@ -89,6 +91,8 @@ class Stream_Zip_Writer {
 	 * so truncating to it makes a torn write disappear deterministically rather
 	 * than being detected and worked around.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $path   Archive path.
 	 * @param int    $offset Last committed offset.
 	 * @return self|WP_Error
@@ -126,6 +130,8 @@ class Stream_Zip_Writer {
 	/**
 	 * Append an entry whose contents are already in memory.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $name Entry path inside the archive.
 	 * @param string $data Contents.
 	 * @return array<string,mixed>|WP_Error The entry record to journal.
@@ -152,6 +158,8 @@ class Stream_Zip_Writer {
 	 * header before the bytes, and once to copy it. Reading twice beats holding
 	 * the range in memory, and beats a data descriptor, which several readers
 	 * handle badly.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $name   Entry path inside the archive.
 	 * @param string $source Source file.
@@ -260,6 +268,8 @@ class Stream_Zip_Writer {
 	 * Until this runs the file is not a valid zip, which is exactly right: a
 	 * cancelled or half-finished archive must never look restorable.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<int,array<string,mixed>> $entries Journalled entries, in order.
 	 * @return int|WP_Error Final archive size.
 	 */
@@ -294,6 +304,8 @@ class Stream_Zip_Writer {
 	/**
 	 * The current committed offset.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return int
 	 */
 	public function offset(): int {
@@ -302,6 +314,8 @@ class Stream_Zip_Writer {
 
 	/**
 	 * Close the handle.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -320,6 +334,8 @@ class Stream_Zip_Writer {
 	 * The order matters and is the whole crash story: bytes, then flush, then
 	 * the journal line, then the offset in the cursor. A crash between any two
 	 * of those is repaired by the next step's truncate.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $name  Entry name.
 	 * @param int    $start Offset the local header began at.
@@ -343,6 +359,8 @@ class Stream_Zip_Writer {
 	/**
 	 * Append raw bytes.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $bytes Bytes.
 	 * @return true|WP_Error
 	 */
@@ -360,6 +378,8 @@ class Stream_Zip_Writer {
 
 	/**
 	 * CRC32 of a byte range, computed without holding it in memory.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $source Source file.
 	 * @param int    $from   Offset.
@@ -419,6 +439,8 @@ class Stream_Zip_Writer {
 	 * Branching on size means one of the two branches is barely exercised, and
 	 * the rarely-taken one is where the corrupt-archive bug hides.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $name Entry name.
 	 * @param int    $crc  CRC32.
 	 * @param int    $size Size in bytes.
@@ -447,6 +469,8 @@ class Stream_Zip_Writer {
 
 	/**
 	 * A central directory header for one entry.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $name   Entry name.
 	 * @param int    $crc    CRC32.
@@ -497,6 +521,8 @@ class Stream_Zip_Writer {
 	/**
 	 * The size at which an entry switches to ZIP64.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return int
 	 */
 	private static function threshold(): int {
@@ -511,6 +537,8 @@ class Stream_Zip_Writer {
 
 	/**
 	 * The ZIP64 end record, its locator, and the classic end record.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $count  Entry count.
 	 * @param int $size   Central directory size.
@@ -558,6 +586,8 @@ class Stream_Zip_Writer {
 	/**
 	 * DOS time field. Fixed, so an archive is reproducible.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return int
 	 */
 	private static function dos_time(): int {
@@ -566,6 +596,8 @@ class Stream_Zip_Writer {
 
 	/**
 	 * DOS date field: 1 January 1980, the epoch of the format.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return int
 	 */

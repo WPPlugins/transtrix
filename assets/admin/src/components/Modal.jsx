@@ -170,6 +170,9 @@ const Dialog = styled.div`
 	box-shadow: ${ theme.shadowLift };
 	padding: ${ theme.space.s5 };
 	width: min( 520px, 100% );
+	max-height: calc( 100vh - 32px );
+	display: flex;
+	flex-direction: column;
 	animation: transtrix-modal-in 180ms cubic-bezier( 0.2, 0.8, 0.4, 1 );
 
 	/* Materializes rather than just fading — scale and opacity together read
@@ -198,6 +201,9 @@ const Dialog = styled.div`
 const Body = styled.div`
 	color: ${ theme.colors.mutedFg };
 	margin-bottom: ${ theme.space.s5 };
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 `;
 
 const Actions = styled.div`

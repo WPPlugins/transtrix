@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * Two places carry them: the JSON attributes in the block comment, and the
  * wp-image-N class the editor writes onto the img tag. Rewriting one without
  * the other leaves an image that renders today and breaks at the next re-save.
+ *
+ * @since 0.1.0
  */
 class Block_Reference_Walker {
 
@@ -32,6 +34,8 @@ class Block_Reference_Walker {
 
 	/**
 	 * Rewrite every attachment id in a post's content.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $content The post content.
 	 * @param Id_Map $map     The id map.
@@ -85,6 +89,8 @@ class Block_Reference_Walker {
 
 	/**
 	 * Translate one id, recording it when the map has no entry.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int    $id  Source-site id.
 	 * @param Id_Map $map The id map.

@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
  * Data, not code (invariant A1). If this class ever needs logic, the engine is
  * missing a capability — that is the whole point of this connector existing
  * before the harder WooCommerce one.
+ *
+ * @since 0.1.0
  */
 class WPTravelEngine_Module extends Module {
 
@@ -79,6 +81,8 @@ class WPTravelEngine_Module extends Module {
 	/**
 	 * Module id.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function id(): string {
@@ -87,6 +91,8 @@ class WPTravelEngine_Module extends Module {
 
 	/**
 	 * Human label.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -101,6 +107,8 @@ class WPTravelEngine_Module extends Module {
 	 * modules register on plugins_loaded, and WP Travel Engine does not register
 	 * its post types until init, so a post-type check is always false here.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	public function is_available(): bool {
@@ -109,6 +117,8 @@ class WPTravelEngine_Module extends Module {
 
 	/**
 	 * Card subtitle, with the installed version when the plugin exposes one.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -122,6 +132,8 @@ class WPTravelEngine_Module extends Module {
 	/**
 	 * Card description.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function description(): string {
@@ -130,6 +142,8 @@ class WPTravelEngine_Module extends Module {
 
 	/**
 	 * Content post types.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -156,6 +170,8 @@ class WPTravelEngine_Module extends Module {
 	 * They still travel: trip meta references them (packages_ids,
 	 * primary_package) and the exporter follows those hints.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function dependent_post_types(): array {
@@ -164,6 +180,8 @@ class WPTravelEngine_Module extends Module {
 
 	/**
 	 * Services and rooms a trip references travel with it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -179,6 +197,8 @@ class WPTravelEngine_Module extends Module {
 	 * - trip_tabs: custom tab titles and content are keyed by tab id.
 	 * - wte_advance_itinerary: sleep modes and itinerary info icons.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,string[]>
 	 */
 	public function shared_settings(): array {
@@ -190,6 +210,8 @@ class WPTravelEngine_Module extends Module {
 	/**
 	 * Never exported.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function excluded_post_types(): array {
@@ -199,6 +221,8 @@ class WPTravelEngine_Module extends Module {
 	/**
 	 * Meta keys that must never leave the site.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function excluded_meta_keys(): array {
@@ -207,6 +231,8 @@ class WPTravelEngine_Module extends Module {
 
 	/**
 	 * Taxonomies, including the ones registered at runtime.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -226,6 +252,8 @@ class WPTravelEngine_Module extends Module {
 	/**
 	 * Reference hints.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,string>
 	 */
 	public function reference_hints(): array {
@@ -234,6 +262,8 @@ class WPTravelEngine_Module extends Module {
 
 	/**
 	 * Counts for the module card.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,int>
 	 */
@@ -270,6 +300,8 @@ class WPTravelEngine_Module extends Module {
 	 * The option is the source of truth, so a site with three custom filters
 	 * exports three more taxonomies without this class knowing their names.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	private function custom_filter_taxonomies(): array {
@@ -300,6 +332,8 @@ class WPTravelEngine_Module extends Module {
 	 * and the trip's seat inventory is keyed by it. The ids inside a string are
 	 * out of a hint's reach, so they are rewritten here against the complete
 	 * map; then WP Travel Engine's own Inventory rebuilds the seats sold.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job                 $job     The import job.
 	 * @param array<string,mixed> $payload Unused: bookings travel as posts.
@@ -390,6 +424,8 @@ class WPTravelEngine_Module extends Module {
 	 * WP Travel Engine keeps sold seats per booking id on the trip and does not
 	 * release them when a booking is deleted, so without this an undone import
 	 * leaves its trips looking fuller than they are.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $kind Restore-point kind.
 	 * @param int[]  $ids  Booking ids.

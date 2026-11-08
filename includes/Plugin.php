@@ -27,6 +27,8 @@ defined( 'ABSPATH' ) || exit;
  * Deliberately not a service container: with three collaborators, a container
  * is a hash map with ceremony. It becomes one the phase a third consumer needs
  * to resolve something it did not construct.
+ *
+ * @since 0.1.0
  */
 final class Plugin {
 
@@ -51,6 +53,8 @@ final class Plugin {
 
 	/**
 	 * Constructor.
+	 *
+	 * @since 0.1.0
 	 */
 	private function __construct() {
 		$this->modules = new Module_Registry();
@@ -58,6 +62,8 @@ final class Plugin {
 
 	/**
 	 * The shared instance.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return Plugin
 	 */
@@ -71,6 +77,8 @@ final class Plugin {
 
 	/**
 	 * Hook everything up.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -107,6 +115,8 @@ final class Plugin {
 	 * Stalled runs are also failed whenever History is read, so the list never
 	 * shows a run as 'running' after its tab went away.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function collect_garbage(): void {
@@ -137,6 +147,8 @@ final class Plugin {
 	 * The engine's only server contract (invariant A9): every controller is a
 	 * thin adapter over an engine call WP-CLI can make too.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function register_routes(): void {
@@ -159,6 +171,8 @@ final class Plugin {
 	/**
 	 * The module registry.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return Module_Registry
 	 */
 	public function modules(): Module_Registry {
@@ -171,6 +185,8 @@ final class Plugin {
 	 * A module is any class extending Contracts\Module that lives at
 	 * includes/Modules/<Dir>/<Name>_Module.php. Dropping a directory in is the
 	 * whole installation step; the registry filters out the unavailable ones.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */

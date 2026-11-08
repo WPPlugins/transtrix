@@ -4,7 +4,7 @@ Tags: import, export, migration, woocommerce, backup
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -159,7 +159,7 @@ No. Transtrix calls no payment gateway, blocks outgoing mail during the import, 
 
 = My export is large. Will it time out? =
 
-Long jobs continue from where they stopped. For very large sites, lower **Maximum items in this package** (500 by default) and export in batches, or use WP-CLI, which has no request time limit.
+Long jobs continue from where they stopped. On very large sites, use WP-CLI, which has no request time limit.
 
 = Who can use Transtrix? =
 
@@ -182,6 +182,14 @@ No. It makes no outside requests. Your packages stay on your server until you do
 
 == Changelog ==
 
+= 0.2.0 - 8th November 2026 =
+* Improved: Images now arrive with all their sizes, so imports finish much faster and thumbnails are not rebuilt.
+* Improved: A whole-site restore from a package made on a newer PHP version now shows a warning instead of being blocked.
+* Fixed: Resolved an issue where large imports, such as WooCommerce stores with many orders, stopped with a "Maximum execution time exceeded" error.
+* Fixed: Resolved an issue where large package uploads failed on sites behind Cloudflare or other proxies.
+* Fixed: Resolved an issue where exports included at most 500 items. They now include everything you select.
+* Changed: A failed import now keeps what it added, and you can undo it from History.
+
 = 0.1.0 - 22nd October 2026 =
 * New Feature: Introduced full-site migration and backup for databases, uploads, themes, and plugins, with automatic link updates for the new domain.
 * New Feature: Added selected-content migration for WordPress posts, pages, and media.
@@ -191,6 +199,9 @@ No. It makes no outside requests. Your packages stay on your server until you do
 
 
 == Upgrade Notice ==
+
+= 0.2.0 =
+Faster imports that bring image sizes along, no 500-item export limit, and fixes for large uploads and imports that timed out. Update both the source and destination sites.
 
 = 0.1.0 =
 First release.

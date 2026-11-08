@@ -15,11 +15,15 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * What the module grid renders from.
+ *
+ * @since 0.1.0
  */
 class Modules extends Controller {
 
 	/**
 	 * Register routes.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -41,6 +45,8 @@ class Modules extends Controller {
 	/**
 	 * Every registered module, available or not.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return WP_REST_Response
 	 */
 	public function get_modules(): WP_REST_Response {
@@ -55,6 +61,8 @@ class Modules extends Controller {
 
 	/**
 	 * One module as the UI needs it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Module $module The module.
 	 * @return array<string,mixed>
@@ -87,6 +95,8 @@ class Modules extends Controller {
 	 * Registered names for every slug this module can show, so the UI prints
 	 * the label WordPress already holds ("Trips", "Coupons") instead of a
 	 * title-cased slug ("Wte Coupon").
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Module $module The module.
 	 * @return array<string,string>

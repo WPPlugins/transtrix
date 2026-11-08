@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * Every check here assumes the uploader is hostile: the extension lies, the
  * MIME type lies, the archive contains ../../wp-config.php, and the whole
  * thing decompresses to fill the disk.
+ *
+ * @since 0.1.0
  */
 class Upload_Validator {
 
@@ -45,6 +47,8 @@ class Upload_Validator {
 
 	/**
 	 * Check an uploaded file.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $file One entry from $_FILES, already moved by WordPress.
 	 * @return true|WP_Error
@@ -82,6 +86,8 @@ class Upload_Validator {
 
 	/**
 	 * Open the archive and look at every entry name and size.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $path Path to the uploaded file.
 	 * @return true|WP_Error
@@ -132,6 +138,8 @@ class Upload_Validator {
 
 	/**
 	 * A rejection, with a machine-readable code the UI can switch on.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $code    Error code.
 	 * @param string $message Message.

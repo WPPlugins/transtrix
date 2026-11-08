@@ -20,6 +20,8 @@ defined( 'ABSPATH' ) || exit;
  * on plenty of shared hosts, and PHP-FPM's request_terminate_timeout and a
  * proxy's 504 are both independent of max_execution_time anyway. The 0.6 factor
  * is the actual protection.
+ *
+ * @since 0.1.0
  */
 class Budget {
 
@@ -62,6 +64,8 @@ class Budget {
 	/**
 	 * Begin a budget for this request.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return self
 	 */
 	public static function start(): self {
@@ -83,6 +87,8 @@ class Budget {
 	/**
 	 * Whether this step should stop taking new work.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	public function spent(): bool {
@@ -92,6 +98,8 @@ class Budget {
 	/**
 	 * Whether the time budget is used up.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	public function expired(): bool {
@@ -100,6 +108,8 @@ class Budget {
 
 	/**
 	 * Whether memory is close enough to the ceiling to stop.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return bool
 	 */
@@ -114,6 +124,8 @@ class Budget {
 	/**
 	 * How long this budget lasts.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return float
 	 */
 	public function seconds(): float {
@@ -123,6 +135,8 @@ class Budget {
 	/**
 	 * How long this budget has been running.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return float
 	 */
 	public function elapsed(): float {
@@ -131,6 +145,8 @@ class Budget {
 
 	/**
 	 * Seconds of work one step may attempt on this host.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return float
 	 */
@@ -153,6 +169,8 @@ class Budget {
 
 	/**
 	 * The memory ceiling in bytes, or 0 when unlimited.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return int
 	 */

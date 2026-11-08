@@ -22,11 +22,15 @@ defined( 'ABSPATH' ) || exit;
  * Types are preserved deliberately. An image width stored as int 1200 must come
  * back as int 1200 and not as the string "1200", because code downstream does
  * strict comparisons on it.
+ *
+ * @since 0.1.0
  */
 class Serialized_Replacer {
 
 	/**
 	 * Replace inside a value of any shape.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed  $value Value to walk.
 	 * @param string $from  Needle.
@@ -43,6 +47,8 @@ class Serialized_Replacer {
 	 * One pass, not one call per pair: run in turn, a later pair rewrites what
 	 * an earlier one wrote, which turns /wp into /sub/sub/wp when both a site
 	 * and its subdirectory install move.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed                $value Value to walk.
 	 * @param array<string,string> $pairs Needle => replacement.
@@ -66,6 +72,8 @@ class Serialized_Replacer {
 
 	/**
 	 * Walk one value.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed                $value Value.
 	 * @param array<string,string> $pairs Needle => replacement.
@@ -98,6 +106,8 @@ class Serialized_Replacer {
 	/**
 	 * Walk an object's public properties, leaving its class alone.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param object               $value Object.
 	 * @param array<string,string> $pairs Needle => replacement.
 	 * @return object
@@ -121,6 +131,8 @@ class Serialized_Replacer {
 
 	/**
 	 * Replace inside a string, unpacking it first when it is serialized.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string               $value String.
 	 * @param array<string,string> $pairs Needle => replacement.
@@ -171,6 +183,8 @@ class Serialized_Replacer {
 	/**
 	 * Whether a string holds any needle, plain or JSON-slashed.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string               $value String.
 	 * @param array<string,string> $pairs Needle => replacement.
 	 * @return bool
@@ -187,6 +201,8 @@ class Serialized_Replacer {
 
 	/**
 	 * Whether a value is or holds an object (always incomplete here).
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param mixed $value Unserialized value.
 	 * @return bool
@@ -213,6 +229,8 @@ class Serialized_Replacer {
 	 * Elementor and several page builders store their whole layout as JSON with
 	 * slashed URLs, which a plain replace mangles in a different way to the
 	 * serialized case but just as thoroughly.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $value String.
 	 * @return bool

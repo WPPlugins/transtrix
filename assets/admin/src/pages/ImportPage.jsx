@@ -16,6 +16,7 @@ import {
 	Skeleton,
 	Section,
 	PanelSkeleton,
+	SiteCard,
 	Split,
 	StatusPill,
 } from '../components';
@@ -337,6 +338,7 @@ const ImportPage = () => {
 			</div>
 
 			<Aside>
+				<SiteCard />
 				{ ! pkg && (
 					<Card>
 						<h3>{ __( 'How an import runs', 'transtrix' ) }</h3>

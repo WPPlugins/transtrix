@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Kept declarative on purpose: the screen, the CLI, the estimator and the
  * restorer all need the same list, and four copies of it drift.
+ *
+ * @since 0.1.0
  */
 class Layers {
 
@@ -28,6 +30,8 @@ class Layers {
 	/**
 	 * Every layer id.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,string>
 	 */
 	public static function ids(): array {
@@ -36,6 +40,8 @@ class Layers {
 
 	/**
 	 * Labels and descriptions for the UI.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,array<string,string>>
 	 */
@@ -63,6 +69,8 @@ class Layers {
 	/**
 	 * Keep only ids that are real layers.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<int,string> $ids Requested layers.
 	 * @return array<int,string>
 	 */
@@ -72,6 +80,8 @@ class Layers {
 
 	/**
 	 * The directory a file layer archives, and the prefix it takes inside the zip.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $layer Layer id.
 	 * @return array<int,array<string,string>> Zero or more source/prefix pairs.

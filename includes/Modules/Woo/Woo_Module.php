@@ -22,6 +22,8 @@ defined( 'ABSPATH' ) || exit;
  * Data, not code (invariant A1). The one piece of behaviour, recreating global
  * attributes, lives in Woo_Attributes and reaches the engine through the
  * module payload.
+ *
+ * @since 0.1.0
  */
 class Woo_Module extends Module {
 
@@ -57,6 +59,8 @@ class Woo_Module extends Module {
 	/**
 	 * Module id.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function id(): string {
@@ -65,6 +69,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Human label.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -78,6 +84,8 @@ class Woo_Module extends Module {
 	 * A constant, not post_type_exists( 'product' ): modules register on
 	 * plugins_loaded, before WooCommerce registers its post types on init.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return bool
 	 */
 	public function is_available(): bool {
@@ -86,6 +94,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Card subtitle.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -99,6 +109,8 @@ class Woo_Module extends Module {
 	/**
 	 * Card description.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function description(): string {
@@ -107,6 +119,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Content post types.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -117,6 +131,8 @@ class Woo_Module extends Module {
 	/**
 	 * Variations belong to a product and travel with it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function dependent_post_types(): array {
@@ -126,6 +142,8 @@ class Woo_Module extends Module {
 	/**
 	 * Never exported.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function excluded_post_types(): array {
@@ -134,6 +152,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Meta keys that must never leave the site.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -146,6 +166,8 @@ class Woo_Module extends Module {
 	 *
 	 * The product_type and product_visibility taxonomies are WooCommerce's own internal
 	 * terms. They travel by slug and already exist on any installed site.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -162,6 +184,8 @@ class Woo_Module extends Module {
 	/**
 	 * Reference hints.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,string>
 	 */
 	public function reference_hints(): array {
@@ -170,6 +194,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Global attribute definitions.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job $job The export job.
 	 * @return array<string,mixed>
@@ -182,6 +208,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Create missing global attributes before any pa_* term is imported.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job                 $job     The import job.
 	 * @param array<string,mixed> $payload The source site's payload.
@@ -199,6 +227,8 @@ class Woo_Module extends Module {
 	 * Seen after a failed update or a database restored without its Woo tables:
 	 * the plugin loads, but writing a product would leave its lookup rows and
 	 * attributes nowhere to go.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string[]
 	 */
@@ -231,6 +261,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Rebuild what WooCommerce derives from the products just written.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job    $job    The import job.
 	 * @param Report $report The report.
@@ -286,6 +318,8 @@ class Woo_Module extends Module {
 	/**
 	 * Orders and customers are not posts under HPOS, and customers never are.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,string>
 	 */
 	public function payload_types(): array {
@@ -298,6 +332,8 @@ class Woo_Module extends Module {
 	/**
 	 * Order and customer counts.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,int>
 	 */
 	public function payload_counts(): array {
@@ -306,6 +342,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Orders and customers a dry run would create.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $payload The package payload.
 	 * @return int
@@ -316,6 +354,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Customers, then orders, after products are linked.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job                 $job     The import job.
 	 * @param array<string,mixed> $payload The package payload.
@@ -331,7 +371,20 @@ class Woo_Module extends Module {
 	}
 
 	/**
+	 * Customers first: an order is tied to the account its customer became.
+	 *
+	 * @since 0.2.0
+	 *
+	 * @return string[]
+	 */
+	public function payload_order(): array {
+		return array( 'customers', 'orders' );
+	}
+
+	/**
 	 * Undo orders and customers.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $kind Object kind.
 	 * @param int[]  $ids  Ids, newest first.
@@ -343,6 +396,8 @@ class Woo_Module extends Module {
 
 	/**
 	 * Counts for the module card.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,int>
 	 */

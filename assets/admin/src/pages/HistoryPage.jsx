@@ -81,14 +81,16 @@ const isRetryable = ( row ) =>
 	Boolean( row.stored );
 
 /**
- * A finished content import. Undo needs only its restore point, not the package,
- * so it stays undoable after the uploaded file is deleted.
+ * A content import that wrote something: finished, or failed part way. Undo
+ * needs only its restore point, not the package, so it stays undoable after
+ * the uploaded file is deleted.
  *
  * @param {Object} row Job record.
  */
 const isUndoable = ( row ) =>
 	'import' === row.type &&
-	'complete' === row.status &&
+	( 'complete' === row.status ||
+		( 'failed' === row.status && row.done > 0 ) ) &&
 	'full-site' !== row.kind &&
 	Boolean( row.package_id );
 
@@ -865,24 +867,7 @@ const HistoryPage = () => {
 					) }
 
 					{ !! shown.failures?.length && (
-						<Failures>
-							<h3>
-								<Icon name="warning" size={ 16 } />
-								{ sprintf(
-									// translators: %d: number of items left out.
-									__( 'Left out (%d)', 'transtrix' ),
-									shown.failures.length
-								) }
-							</h3>
-							<ul>
-								{ shown.failures.map( ( failure, index ) => (
-									<li key={ `${ failure.item }-${ index }` }>
-										<span>{ failure.reason }</span>
-										<code>{ failure.item }</code>
-									</li>
-								) ) }
-							</ul>
-						</Failures>
+						<FailureList failures={ shown.failures } />
 					) }
 				</Modal>
 			) }
@@ -898,6 +883,54 @@ const HistoryPage = () => {
 				/>
 			) }
 		</>
+	);
+};
+
+const FAILURE_PREVIEW = 5;
+
+/**
+ * Left-out items, showing the first few until expanded.
+ * @param {Object} root0
+ * @param {Array}  root0.failures
+ */
+const FailureList = ( { failures } ) => {
+	const [ expanded, setExpanded ] = useState( false );
+	const visible = expanded ? failures : failures.slice( 0, FAILURE_PREVIEW );
+
+	return (
+		<Failures>
+			<h3>
+				<Icon name="warning" size={ 16 } />
+				{ sprintf(
+					// translators: %d: number of items left out.
+					__( 'Left out (%d)', 'transtrix' ),
+					failures.length
+				) }
+			</h3>
+			<ul>
+				{ visible.map( ( failure, index ) => (
+					<li key={ `${ failure.item }-${ index }` }>
+						<span>{ failure.reason }</span>
+						<code>{ failure.item }</code>
+					</li>
+				) ) }
+			</ul>
+			{ failures.length > FAILURE_PREVIEW && (
+				<MoreToggle
+					type="button"
+					aria-expanded={ expanded }
+					onClick={ () => setExpanded( ! expanded ) }
+				>
+					{ expanded
+						? __( 'Show fewer', 'transtrix' )
+						: sprintf(
+								// translators: %d: total number of items left out.
+								__( 'Show all %d', 'transtrix' ),
+								failures.length
+						  ) }
+				</MoreToggle>
+			) }
+		</Failures>
 	);
 };
 
@@ -968,6 +1001,29 @@ const Failures = styled.section`
 		color: ${ theme.colors.mutedFg };
 		background: none;
 		padding: 0;
+	}
+`;
+
+const MoreToggle = styled.button`
+	display: block;
+	width: 100%;
+	padding: ${ theme.space.s2 } ${ theme.space.s3 };
+	border: 0;
+	border-top: 1px solid ${ theme.colors.border };
+	background: transparent;
+	color: ${ theme.colors.accent };
+	font-size: 13px;
+	font-weight: 600;
+	text-align: left;
+	cursor: pointer;
+
+	&:hover {
+		background: ${ theme.colors.muted };
+	}
+
+	&:focus-visible {
+		outline: 2px solid ${ theme.colors.accent };
+		outline-offset: -2px;
 	}
 `;
 

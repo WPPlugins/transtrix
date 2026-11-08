@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
  * Listed newest first by insertion and capped. That is right for tens of jobs
  * and wrong for thousands; when history needs paging this becomes a table and
  * nothing outside this class changes.
+ *
+ * @since 0.1.0
  */
 class Job_Store {
 
@@ -65,6 +67,8 @@ class Job_Store {
 
 	/**
 	 * Record or update a job.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job                 $job  The job.
 	 * @param array<string,mixed> $data Fields to merge in.
@@ -131,6 +135,8 @@ class Job_Store {
 	 * Without a row, a file uploaded and then never imported sits on disk
 	 * until the daily sweep, with no way for the user to see or remove it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string              $package_id Package id.
 	 * @param string              $filename   Name the browser gave it.
 	 * @param array<string,mixed> $manifest   The package's manifest.
@@ -173,6 +179,8 @@ class Job_Store {
 	 * shows in History: failed once it goes quiet (collect_garbage), and
 	 * deletable with its part file. A piece arriving after that revives it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id the upload will be stored under.
 	 * @param string $filename   Name the browser gave it.
 	 * @param int    $done       Bytes received so far.
@@ -208,6 +216,8 @@ class Job_Store {
 	/**
 	 * Fail an upload whose file was refused once it all arrived.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id.
 	 * @param string $reason     Why, as the user is told.
 	 * @return void
@@ -237,6 +247,8 @@ class Job_Store {
 	/**
 	 * The upload row for a package, if there is one.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id.
 	 * @return array<string,mixed>|null
 	 */
@@ -253,6 +265,8 @@ class Job_Store {
 	/**
 	 * Size of a stored package, 0 when it is gone.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id.
 	 * @return int
 	 */
@@ -264,6 +278,8 @@ class Job_Store {
 
 	/**
 	 * One job record.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return array<string,mixed>|null
@@ -279,6 +295,8 @@ class Job_Store {
 	/**
 	 * The most recent jobs, newest first.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $limit How many.
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -288,6 +306,8 @@ class Job_Store {
 
 	/**
 	 * Merge fields into a stored record, by id.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string              $job_id Job id.
 	 * @param array<string,mixed> $data   Fields to merge in.
@@ -313,6 +333,8 @@ class Job_Store {
 
 	/**
 	 * Mark a job cancelled.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return array<string,mixed>|null The updated record, or null when there is nothing to cancel.
@@ -342,6 +364,8 @@ class Job_Store {
 	 *
 	 * The package goes too unless another record still points at it, so
 	 * clearing an import does not pull the file out from under its export.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return bool False when there is no such job or it is still running.
@@ -377,6 +401,8 @@ class Job_Store {
 	 * step that needs to see it. One indexed query a few times per step is a
 	 * cheap price for cancellation that actually works.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 * @return string Empty string when there is no such job.
 	 */
@@ -392,6 +418,8 @@ class Job_Store {
 
 	/**
 	 * Whether a running job has stopped reporting in.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record Job record.
 	 * @return bool
@@ -409,6 +437,8 @@ class Job_Store {
 	 *
 	 * A tab closed or reloaded mid-run leaves a job 'running' forever: nothing
 	 * drives the next step, so it never finishes. Nothing resumes it either.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param callable|null $task_for Job id => its Steppable or null, so a
 	 *                                stepped job's staged work (a restore's
@@ -466,6 +496,8 @@ class Job_Store {
 	/**
 	 * Package ids jobs point at.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param bool $running_only Only jobs still running.
 	 * @return array<int,string>
 	 */
@@ -487,6 +519,8 @@ class Job_Store {
 	 * Such a package is a backup the user may restore again, so a restore
 	 * must not delete it the way it deletes an uploaded one.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id.
 	 * @return bool
 	 */
@@ -502,6 +536,8 @@ class Job_Store {
 
 	/**
 	 * Whether this user started a run that made or used this package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $package_id Package id.
 	 * @param int    $user_id    User id.
@@ -525,6 +561,8 @@ class Job_Store {
 	 * URL away on a server that ignores .htaccess. A package this site
 	 * exported is a backup, and stays.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $package_id Package id.
 	 * @return void
 	 */
@@ -539,6 +577,8 @@ class Job_Store {
 	 *
 	 * The run stays in History with its report; only the file goes. A package
 	 * a running job still reads is left alone.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $keep How many whole-site packages to keep.
 	 * @return void
@@ -562,6 +602,8 @@ class Job_Store {
 	/**
 	 * Seconds since a record last reported in.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $record Job record.
 	 * @return int
 	 */
@@ -575,6 +617,8 @@ class Job_Store {
 	 * Every record, keyed by job id, newest first.
 	 *
 	 * One query for all of them, in the order they were created.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
@@ -603,6 +647,8 @@ class Job_Store {
 	/**
 	 * Write one record to its own row.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $record Record.
 	 * @return void
 	 */
@@ -617,6 +663,8 @@ class Job_Store {
 	/**
 	 * Remove a job's rows.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 * @return void
 	 */
@@ -627,6 +675,8 @@ class Job_Store {
 
 	/**
 	 * A record as the cancel flag says it is.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $record    Stored record.
 	 * @param bool|null           $cancelled Whether the flag is set; null to look it up.
@@ -650,6 +700,8 @@ class Job_Store {
 
 	/**
 	 * Move records from the single option into one row each, once.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return void
 	 */
@@ -680,6 +732,8 @@ class Job_Store {
 
 	/**
 	 * Keep the first problems and count the rest in one closing line.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,array<string,mixed>> $failures Failures, possibly already capped.
 	 * @return array<int,array<string,mixed>>
@@ -724,6 +778,8 @@ class Job_Store {
 	 * while every run finished inside one request; a stepped job that runs for
 	 * forty minutes can drift past position fifty and have its own record —
 	 * cursor, progress, package id — deleted underneath it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,array<string,mixed>> $records Records, newest first.
 	 * @return void

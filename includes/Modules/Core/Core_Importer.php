@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Validation of the package happens here so that neither the CLI nor, later, a
  * REST controller has to remember to do it (invariant A10).
+ *
+ * @since 0.1.0
  */
 class Core_Importer implements Importer {
 
@@ -43,6 +45,8 @@ class Core_Importer implements Importer {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Module        $module    The module whose hints apply.
 	 * @param callable|null $can_write (array $postarr, int $existing_id) => bool.
 	 */
@@ -53,6 +57,8 @@ class Core_Importer implements Importer {
 
 	/**
 	 * Report what importing the package would do.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job    $job          The import job.
 	 * @param string $path         Package path.
@@ -77,6 +83,8 @@ class Core_Importer implements Importer {
 
 	/**
 	 * Import the package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Job    $job          The import job.
 	 * @param string $path         Package path.
@@ -110,6 +118,8 @@ class Core_Importer implements Importer {
 
 	/**
 	 * Build the engine for one package.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Package_Reader $reader       A validated package.
 	 * @param Job            $job          The import job.

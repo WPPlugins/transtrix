@@ -27,6 +27,8 @@ defined( 'ABSPATH' ) || exit;
  * MySQL performs atomically. Everything before that swap is cancellable and
  * costs nothing but time. Everything after it is not, and the UI says so rather
  * than offering a cancel button that would lie.
+ *
+ * @since 0.1.0
  */
 class Full_Site_Restorer implements Steppable {
 
@@ -118,6 +120,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Build a restorer.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id. Progress is saved under it after every entry.
 	 */
 	public function __construct( string $job_id ) {
@@ -127,6 +131,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Stable id.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function id(): string {
@@ -135,6 +141,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Check the destination, then decide what this restore covers.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $args package_id, layers, rewrite_to.
 	 * @return array<string,mixed>|WP_Error
@@ -229,6 +237,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Do as much as the budget allows.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @param Budget              $budget Budget.
 	 * @return array<string,mixed>|WP_Error
@@ -310,6 +320,8 @@ class Full_Site_Restorer implements Steppable {
 	 * A few hundred database parts take most of the time but are a sliver of
 	 * the entry count, so one entry total would sit at 0% through them.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return array<string,int>
 	 */
@@ -332,6 +344,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Report what was restored.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return array<string,mixed>
@@ -358,6 +372,8 @@ class Full_Site_Restorer implements Steppable {
 	 *
 	 * Safe to call at any point before the swap, which is the only window in
 	 * which cancellation is offered.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return void
@@ -393,6 +409,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Once the swap starts there is no going back.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,string>
 	 */
 	public function uncancellable_phases(): array {
@@ -401,6 +419,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Restore one archive entry.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor   Cursor.
 	 * @param ZipArchive          $zip      Archive.
@@ -463,6 +483,8 @@ class Full_Site_Restorer implements Steppable {
 	 * They stay out of the cursor: a site with 160,000 files makes a 22 MB
 	 * cursor, and the cursor is saved every few seconds.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<int,string> $names Entry names, in archive order.
 	 * @return true|WP_Error
 	 */
@@ -493,6 +515,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Open the entry list where the last step stopped.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $offset Byte offset.
 	 * @return resource|WP_Error
 	 */
@@ -511,6 +535,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Move a cursor saved before the entry list lived on disk.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return array<string,mixed>|WP_Error
@@ -546,6 +572,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Load one part of the dump into a temporary table.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @param ZipArchive          $zip    Archive.
@@ -649,6 +677,8 @@ class Full_Site_Restorer implements Steppable {
 	 * wpstg0_capabilities. Left alone, a site restored under another prefix has
 	 * no roles and nobody can log in to wp-admin.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $row    Row.
 	 * @param string              $live   Live table name.
 	 * @param string              $source Source prefix.
@@ -688,6 +718,8 @@ class Full_Site_Restorer implements Steppable {
 	 * this site, not to the package. Without carrying them over, a restore
 	 * erases its own record and strands every stored package.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,array<string,string>>
 	 */
 	private function own_options(): array {
@@ -698,6 +730,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Write this plugin's options into an options table, and keep it active there.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,array<string,string>> $own   Rows from own_options().
 	 * @param string                          $table Options table: the restored
@@ -745,6 +779,8 @@ class Full_Site_Restorer implements Steppable {
 	 * One statement per row is what made a large database take hours: a
 	 * round trip and a parse for each of tens of thousands of rows a part.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string                         $table Validated table name.
 	 * @param array<int,array<string,mixed>> $rows  Rows sharing one column set.
 	 * @return bool
@@ -787,6 +823,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Roll back the part and name the table that refused a row.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $live Live table name.
 	 * @return WP_Error
 	 */
@@ -807,6 +845,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Create the temporary table this part loads into.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $schema Source CREATE TABLE statement.
 	 * @param string $source Source table name.
@@ -856,6 +896,8 @@ class Full_Site_Restorer implements Steppable {
 	 * it may not copy from elsewhere (SELECT, LIKE), reach the filesystem or
 	 * a remote server (DIRECTORY, CONNECTION), or pick an unusual engine.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $schema CREATE TABLE statement.
 	 * @return bool
 	 */
@@ -874,6 +916,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Whether a table name is a plain identifier.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $name Table name.
 	 * @return bool
 	 */
@@ -891,6 +935,8 @@ class Full_Site_Restorer implements Steppable {
 	 * table is never created at all. Removing the name leaves the constraint
 	 * itself intact and lets MySQL generate a fresh one.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $create A CREATE TABLE statement.
 	 * @return string The statement with anonymous constraints.
 	 */
@@ -907,6 +953,8 @@ class Full_Site_Restorer implements Steppable {
 	 * bound to the tables it was meant to replace. Pointing at the temporary
 	 * name instead means the key follows the restored table into place. It
 	 * also maps the source prefix onto this site's.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $create        A CREATE TABLE statement.
 	 * @param string $source_prefix Source site's table prefix.
@@ -940,6 +988,8 @@ class Full_Site_Restorer implements Steppable {
 	 * Each step runs in its own request, so this is set per step rather than
 	 * once for the whole restore.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	private static function defer_foreign_keys(): void {
@@ -950,6 +1000,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Write one file entry into its staging directory.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @param ZipArchive          $zip    Archive.
@@ -1039,6 +1091,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Where an entry lands, and whether it lands at all.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string              $name   Entry name.
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return string Empty when this entry is not being restored.
@@ -1092,6 +1146,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Which live directory an entry belongs to.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $name Entry name.
 	 * @return string uploads, themes, plugins, or empty.
 	 */
@@ -1108,6 +1164,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * A staging directory beside the real one.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $what uploads, themes or plugins.
 	 * @return string
 	 */
@@ -1120,6 +1178,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * The live directory a layer replaces.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $what uploads, themes or plugins.
 	 * @return string
 	 */
@@ -1129,6 +1189,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * This site's live directories, as they are before anything is restored.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,string>
 	 */
@@ -1147,6 +1209,8 @@ class Full_Site_Restorer implements Steppable {
 	 *
 	 * Files are stored uncompressed, so their size is what staging takes. The
 	 * database travels gzipped and is several times larger as tables.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $manifest Manifest.
 	 * @param array<int,string>   $layers   Layers being restored.
@@ -1181,6 +1245,8 @@ class Full_Site_Restorer implements Steppable {
 	 * The tables go in one statement because MySQL makes a multi-table RENAME
 	 * atomic: either every table is the new one or every table is the old one,
 	 * and no request in between sees a half-restored site.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return array<string,mixed>|WP_Error
@@ -1336,6 +1402,8 @@ class Full_Site_Restorer implements Steppable {
 	 * ones that break. Both schemes are mapped so an http source does not leave
 	 * mixed content, which browsers block, on an https destination.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $environment Source environment from the manifest.
 	 * @param string              $home        This site's address.
 	 * @return array<string,string> Old address => new, for Serialized_Replacer::replace_all().
@@ -1379,6 +1447,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * A source table's name on this site.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $table         Source table name.
 	 * @param string $source_prefix Source prefix.
 	 * @param string $target_prefix This site's prefix.
@@ -1395,6 +1465,8 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * The first blocking finding's message.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<int,array<string,string>> $findings Findings.
 	 * @return string
 	 */
@@ -1410,6 +1482,8 @@ class Full_Site_Restorer implements Steppable {
 
 	/**
 	 * Remove a directory tree.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $dir Directory.
 	 * @return void

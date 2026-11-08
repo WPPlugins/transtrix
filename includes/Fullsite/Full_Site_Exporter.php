@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
  * there are no items to select, no per-item conflicts to resolve and nothing to
  * undo item by item — routing this through the module system would bend a
  * contract that four connectors depend on, to fit one screen.
+ *
+ * @since 0.1.0
  */
 class Full_Site_Exporter implements Steppable {
 
@@ -51,6 +53,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * Build an exporter for one job.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 */
 	public function __construct( string $job_id ) {
@@ -60,6 +64,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * Stable id.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function id(): string {
@@ -68,6 +74,8 @@ class Full_Site_Exporter implements Steppable {
 
 	/**
 	 * Work out what this run covers, and open the archive.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $args layers, package_id.
 	 * @return array<string,mixed>|WP_Error
@@ -165,6 +173,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * Do as much as the budget allows.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @param Budget              $budget Budget.
 	 * @return array<string,mixed>|WP_Error
@@ -227,6 +237,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * Write the central directory and hand the package over.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return array<string,mixed>|WP_Error
 	 */
@@ -282,6 +294,8 @@ class Full_Site_Exporter implements Steppable {
 	 * so a cancelled run cannot be mistaken for a restorable backup. It is still
 	 * deleted, because a few hundred megabytes of nothing is rude.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return void
 	 */
@@ -294,6 +308,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * An export can always be abandoned: nothing on this site is modified.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<int,string>
 	 */
 	public function uncancellable_phases(): array {
@@ -302,6 +318,8 @@ class Full_Site_Exporter implements Steppable {
 
 	/**
 	 * One slice of the database dump.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor   Cursor.
 	 * @param Stream_Zip_Writer   $writer   Archive.
@@ -395,6 +413,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * Bytes of the database estimate covered by the rows read so far.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $db Database cursor.
 	 * @return int
 	 */
@@ -410,6 +430,8 @@ class Full_Site_Exporter implements Steppable {
 
 	/**
 	 * Roughly how much memory a batch of rows is holding.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<int,array<string,mixed>> $rows Rows.
 	 * @return int
@@ -428,6 +450,8 @@ class Full_Site_Exporter implements Steppable {
 
 	/**
 	 * List as many files as the budget allows, then check the disk.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @param Budget              $budget Budget.
@@ -505,6 +529,8 @@ class Full_Site_Exporter implements Steppable {
 
 	/**
 	 * One slice of the file layers.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $cursor   Cursor.
 	 * @param Stream_Zip_Writer   $writer   Archive.
@@ -592,6 +618,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * Add one file, splitting it when it is too large for a single step.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Stream_Zip_Writer   $writer Archive.
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @param string              $source Absolute path.
@@ -626,6 +654,8 @@ class Full_Site_Exporter implements Steppable {
 	 * removes and this journal line describes. The reverse order would leave a
 	 * committed offset pointing at an entry nothing knows about.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @param array<string,mixed> $entry  Entry record.
 	 * @param Stream_Zip_Writer   $writer Archive.
@@ -658,6 +688,8 @@ class Full_Site_Exporter implements Steppable {
 	/**
 	 * Cut the entry journal back to what the saved cursor knows about.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $bytes Journal length the cursor recorded.
 	 * @return void
 	 */
@@ -685,6 +717,8 @@ class Full_Site_Exporter implements Steppable {
 
 	/**
 	 * Read the entry journal back.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $path Journal path.
 	 * @return array<int,array<string,mixed>>

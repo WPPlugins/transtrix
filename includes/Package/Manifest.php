@@ -12,6 +12,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Everything about a package except its content: where it came from, what it
  * holds, and a checksum per content file.
+ *
+ * @since 0.1.0
  */
 class Manifest {
 
@@ -43,6 +45,8 @@ class Manifest {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param array<string,mixed> $data Manifest data.
 	 */
 	public function __construct( array $data = array() ) {
@@ -68,6 +72,8 @@ class Manifest {
 	/**
 	 * Record the sha256 of one content file.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $relative_path Path inside the package, e.g. 'content/posts.json'.
 	 * @param string $contents      The file's bytes.
 	 * @return void
@@ -78,6 +84,8 @@ class Manifest {
 
 	/**
 	 * Record a checksum already computed, for a file added by path.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $relative_path Path inside the package.
 	 * @param string $sha256        Hex SHA-256.
@@ -90,6 +98,8 @@ class Manifest {
 	/**
 	 * Set a manifest field.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $key   Field name.
 	 * @param mixed  $value Value.
 	 * @return void
@@ -100,6 +110,8 @@ class Manifest {
 
 	/**
 	 * Read a manifest field.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $key     Field name.
 	 * @param mixed  $fallback Fallback when unset.
@@ -112,6 +124,8 @@ class Manifest {
 	/**
 	 * The whole manifest as an array.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,mixed>
 	 */
 	public function to_array(): array {
@@ -120,6 +134,8 @@ class Manifest {
 
 	/**
 	 * Rebuild from a decoded manifest.json.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param array<string,mixed> $data Decoded data.
 	 * @return Manifest
@@ -130,6 +146,8 @@ class Manifest {
 
 	/**
 	 * Verify every recorded checksum against files on disk.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string            $dir     Directory the package was extracted into.
 	 * @param array<int,string> $skipped Entries deliberately left unextracted.

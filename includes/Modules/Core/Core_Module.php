@@ -16,11 +16,15 @@ defined( 'ABSPATH' ) || exit;
  *
  * Data, not code (invariant A1). Everything this class does is answer questions
  * about which objects belong to it; the engine does the moving.
+ *
+ * @since 0.1.0
  */
 class Core_Module extends Module {
 
 	/**
 	 * Module id.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -31,6 +35,8 @@ class Core_Module extends Module {
 	/**
 	 * Human label.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function label(): string {
@@ -39,6 +45,8 @@ class Core_Module extends Module {
 
 	/**
 	 * Core is always there.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return bool
 	 */
@@ -49,6 +57,8 @@ class Core_Module extends Module {
 	/**
 	 * Card subtitle.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string
 	 */
 	public function source(): string {
@@ -57,6 +67,8 @@ class Core_Module extends Module {
 
 	/**
 	 * Card description.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return string
 	 */
@@ -70,6 +82,8 @@ class Core_Module extends Module {
 	 * Attachments are listed because media travels with content; they are
 	 * collected through the media path rather than as plain post records.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function post_types(): array {
@@ -79,6 +93,8 @@ class Core_Module extends Module {
 	/**
 	 * Taxonomies this module owns.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return string[]
 	 */
 	public function taxonomies(): array {
@@ -87,6 +103,8 @@ class Core_Module extends Module {
 
 	/**
 	 * Meta keys that hold references to other objects.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,string>
 	 */
@@ -98,6 +116,8 @@ class Core_Module extends Module {
 
 	/**
 	 * Counts for the module card.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,int>
 	 */

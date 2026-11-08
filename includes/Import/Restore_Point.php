@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  * Deliberately not a database dump: it records the objects this import touches
  * and how to put each of them back. A site-wide snapshot is the backup
  * plugin's job, and pretending to do it badly is worse than not doing it.
+ *
+ * @since 0.1.0
  */
 class Restore_Point {
 
@@ -103,6 +105,8 @@ class Restore_Point {
 	/**
 	 * Constructor.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $job_id Job id.
 	 */
 	public function __construct( string $job_id ) {
@@ -111,6 +115,8 @@ class Restore_Point {
 
 	/**
 	 * Record a post (or attachment) this import created.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $post_id New post id.
 	 * @return void
@@ -121,6 +127,8 @@ class Restore_Point {
 
 	/**
 	 * Record an object a module created outside the posts table.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $kind Module-defined kind, e.g. 'wc_order'.
 	 * @param int    $id   New object id.
@@ -133,6 +141,8 @@ class Restore_Point {
 	/**
 	 * Posts this import created so far.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return int[]
 	 */
 	public function created_posts(): array {
@@ -141,6 +151,8 @@ class Restore_Point {
 
 	/**
 	 * Record a term this import created.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $taxonomy Taxonomy name.
 	 * @param int    $term_id  New term id.
@@ -152,6 +164,8 @@ class Restore_Point {
 
 	/**
 	 * Record a post's state before this import overwrites it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $post_id Local post id.
 	 * @return void
@@ -172,6 +186,8 @@ class Restore_Point {
 	/**
 	 * Snapshot an option before the import changes it.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param string $option Option name.
 	 * @return void
 	 */
@@ -183,6 +199,8 @@ class Restore_Point {
 
 	/**
 	 * Record the keys of an array option the import is about to change.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string              $option  Option name.
 	 * @param array<string,mixed> $current Value before the import.
@@ -222,6 +240,8 @@ class Restore_Point {
 	/**
 	 * Persist the snapshot so a later request can roll back.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function save(): void {
@@ -260,6 +280,8 @@ class Restore_Point {
 	/**
 	 * Remove snapshots older than the retention the site owner chose.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $days Days to keep.
 	 * @return void
 	 */
@@ -286,6 +308,8 @@ class Restore_Point {
 	/**
 	 * Delete this snapshot and its parts.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return void
 	 */
 	public function forget(): void {
@@ -296,6 +320,8 @@ class Restore_Point {
 	/**
 	 * Option name for one part.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param int $index Part index.
 	 * @return string
 	 */
@@ -305,6 +331,8 @@ class Restore_Point {
 
 	/**
 	 * Delete part options from an index on.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $from First index to delete.
 	 * @return void
@@ -320,6 +348,8 @@ class Restore_Point {
 
 	/**
 	 * Load a saved snapshot.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $job_id Job id.
 	 * @return Restore_Point|null Null when there is nothing stored for that job.
@@ -353,6 +383,8 @@ class Restore_Point {
 
 	/**
 	 * Undo the import, newest change first.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param Module|null $module The module that ran the import, to delete the
 	 *                            objects it created outside the posts table.
@@ -448,6 +480,8 @@ class Restore_Point {
 	 * Each value is unserialized on the way back in, because get_post_meta()
 	 * hands back the raw stored string and maybe_serialize() deliberately
 	 * serializes an already-serialized string a second time to protect it.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param int $post_id Post whose meta to restore.
 	 * @return void

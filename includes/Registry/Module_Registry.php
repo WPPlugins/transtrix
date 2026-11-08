@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Registers, lists and detects modules.
+ *
+ * @since 0.1.0
  */
 class Module_Registry {
 
@@ -26,6 +28,8 @@ class Module_Registry {
 	/**
 	 * Register a module. A later registration of the same id replaces the earlier one.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @param Module $module The module.
 	 * @return void
 	 */
@@ -35,6 +39,8 @@ class Module_Registry {
 
 	/**
 	 * Fetch one module by id.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @param string $id Module id.
 	 * @return Module|null
@@ -46,6 +52,8 @@ class Module_Registry {
 	/**
 	 * All registered modules, available or not.
 	 *
+	 * @since 0.1.0
+	 *
 	 * @return array<string,Module>
 	 */
 	public function all(): array {
@@ -54,6 +62,8 @@ class Module_Registry {
 
 	/**
 	 * Only the modules whose source plugin is active.
+	 *
+	 * @since 0.1.0
 	 *
 	 * @return array<string,Module>
 	 */
