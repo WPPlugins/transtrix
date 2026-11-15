@@ -144,19 +144,21 @@ class Hint_Path {
 	 * Used by the exporter to pull in the media a post references.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Takes $suffixed.
 	 *
 	 * @param mixed    $value    The whole meta value.
 	 * @param string[] $segments Path segments; empty means the whole value.
+	 * @param bool     $suffixed Also read `<id>_<number>` strings.
 	 * @return int[]
 	 */
-	public static function collect_at( $value, array $segments ): array {
+	public static function collect_at( $value, array $segments, bool $suffixed = false ): array {
 		$found = array();
 
 		self::rewrite_at(
 			$value,
 			$segments,
-			static function ( $leaf ) use ( &$found ) {
-				$found = array_merge( $found, self::ids_in( $leaf ) );
+			static function ( $leaf ) use ( &$found, $suffixed ) {
+				$found = array_merge( $found, self::ids_in( $leaf, $suffixed ) );
 
 				return $leaf;
 			}
@@ -169,11 +171,13 @@ class Hint_Path {
 	 * Every integer id inside a value, whatever shape it is in.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Takes $suffixed.
 	 *
-	 * @param mixed $value Any value.
+	 * @param mixed $value    Any value.
+	 * @param bool  $suffixed Also read `<id>_<number>` strings, as the id.
 	 * @return int[]
 	 */
-	public static function ids_in( $value ): array {
+	public static function ids_in( $value, bool $suffixed = false ): array {
 		if ( is_string( $value ) && is_serialized( $value ) ) {
 			$value = unserialize( $value, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- allowed_classes is false; serialized values are rewritten in place.
 		}
@@ -182,7 +186,7 @@ class Hint_Path {
 			$ids = array();
 
 			foreach ( $value as $item ) {
-				$ids = array_merge( $ids, self::ids_in( $item ) );
+				$ids = array_merge( $ids, self::ids_in( $item, $suffixed ) );
 			}
 
 			return $ids;
@@ -202,6 +206,10 @@ class Hint_Path {
 
 		if ( 1 === preg_match( '/^\d+(,\d+)+$/', $value ) ) {
 			return array_map( 'intval', explode( ',', $value ) );
+		}
+
+		if ( $suffixed && 1 === preg_match( '/^(\d+)_\d+$/', $value, $parts ) ) {
+			return array( (int) $parts[1] );
 		}
 
 		return array();

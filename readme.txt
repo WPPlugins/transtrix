@@ -4,7 +4,7 @@ Tags: import, export, migration, woocommerce, backup
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,6 +62,7 @@ A restore replaces what is on the site, and you cannot undo it from History. Tra
 * **WordPress:** posts, pages and media, with their categories and tags.
 * **WP Travel Engine:** trips with their packages, coupons, extra services and accommodations, plus the destinations, activities, trip types, difficulty levels and trip tags they use. Bookings, customers, payments and enquiries are ticked too, so untick them if you want only the trips. When you bring bookings, Transtrix recounts the seats sold for each trip on the new site.
 * **WooCommerce:** products with their variations, images and attributes, plus coupons, categories, tags and shipping classes. Orders, refunds and customers can come too, or you can untick them. An imported order arrives as a record of a past sale: Transtrix charges no card, sends no email, leaves stock alone and keeps the original totals. It works with High-Performance Order Storage on or off.
+* **Easy Digital Downloads:** downloads with their prices, files and images, plus bundles, discount codes, categories and tags. Paid files stay in the protected Easy Digital Downloads folder on the new site. Orders, refunds and customers can come too, or you can untick them. An imported order arrives as a record of a past sale: Transtrix charges no card, sends no receipt, leaves discount code usage alone and keeps the original totals. Transtrix then recounts sales and earnings for each download and customer on the new site. Needs Easy Digital Downloads 3.0 or newer.
 
 Transtrix shows a content type only when the plugin behind it is active.
 
@@ -147,15 +148,15 @@ Transtrix matches items by slug and asks you before each import. **Keep what is 
 
 = Can I leave bookings, orders and customer data out? =
 
-Yes. Every content type starts ticked, so untick Bookings, Customers, Payments and Enquiries in WP Travel Engine, or Orders and Customers in WooCommerce, before you build the package.
+Yes. Every content type starts ticked, so untick Bookings, Customers, Payments and Enquiries in WP Travel Engine, or Orders and Customers in WooCommerce or Easy Digital Downloads, before you build the package.
 
 = Can I undo a selected-content import? =
 
 Yes. Open **History**, find the import and choose **Undo this import**. Transtrix removes what it added and puts back what it changed. Restore points last 30 days by default.
 
-= Do imported WooCommerce orders charge customers or send emails? =
+= Do imported WooCommerce or Easy Digital Downloads orders charge customers or send emails? =
 
-No. Transtrix calls no payment gateway, blocks outgoing mail during the import, and does not reduce stock again.
+No. Transtrix calls no payment gateway, blocks outgoing mail during the import, and does not reduce stock or use up discount codes again.
 
 = My export is large. Will it time out? =
 
@@ -182,6 +183,10 @@ No. It makes no outside requests. Your packages stay on your server until you do
 
 == Changelog ==
 
+= 0.3.0 - 15th November 2026 =
+* New Feature: Added migration for Easy Digital Downloads downloads, bundles and discount codes, with their files, images, categories and tags.
+* New Feature: Added the option to include Easy Digital Downloads orders, refunds and customers. Imported orders charge no card, send no receipt and keep the original totals.
+
 = 0.2.0 - 8th November 2026 =
 * Improved: Images now arrive with all their sizes, so imports finish much faster and thumbnails are not rebuilt.
 * Improved: A whole-site restore from a package made on a newer PHP version now shows a warning instead of being blocked.
@@ -199,6 +204,9 @@ No. It makes no outside requests. Your packages stay on your server until you do
 
 
 == Upgrade Notice ==
+
+= 0.3.0 =
+Adds Easy Digital Downloads: move downloads, files and discount codes, and optionally orders, refunds and customers. Update both the source and destination sites.
 
 = 0.2.0 =
 Faster imports that bring image sizes along, no 500-item export limit, and fixes for large uploads and imports that timed out. Update both the source and destination sites.

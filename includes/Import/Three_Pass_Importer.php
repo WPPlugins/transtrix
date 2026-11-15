@@ -100,6 +100,13 @@ class Three_Pass_Importer {
 	private $lists = null;
 
 	/**
+	 * Source attachment URL => source attachment id, built once per step.
+	 *
+	 * @var array<string,int>|null
+	 */
+	private $media_urls = null;
+
+	/**
 	 * Taxonomies the package uses that this site does not register.
 	 *
 	 * @var array<string,bool>
@@ -422,6 +429,27 @@ class Three_Pass_Importer {
 	}
 
 	/**
+	 * Source attachment URL => source attachment id, for attachment URL hints.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @return array<string,int>
+	 */
+	private function media_urls(): array {
+		if ( null === $this->media_urls ) {
+			$this->media_urls = array();
+
+			foreach ( $this->lists()['media'] as $record ) {
+				if ( ! empty( $record['url'] ) && ! empty( $record['id'] ) ) {
+					$this->media_urls[ (string) $record['url'] ] = (int) $record['id'];
+				}
+			}
+		}
+
+		return $this->media_urls;
+	}
+
+	/**
 	 * Before the first record: what every later record is keyed by.
 	 *
 	 * @since 0.2.0
@@ -499,6 +527,7 @@ class Three_Pass_Importer {
 	 * After the last record: what the module rebuilds from everything written.
 	 *
 	 * @since 0.2.0
+	 * @since 0.3.0 Also hands over the objects import_payload() created.
 	 *
 	 * @param Report $report Outcome report.
 	 * @return void
@@ -511,6 +540,9 @@ class Three_Pass_Importer {
 		// per object (WooCommerce caches a product's type) cached it in pass
 		// one, before the terms that decide it were linked in pass three.
 		$this->job->set_state( 'imported_ids', array_values( $this->imported ) );
+		// And what import_payload() created, kind => ids: an order's stats are
+		// rebuilt once, here, not per order.
+		$this->job->set_state( 'created_objects', $this->restore->created_objects() );
 		$this->module->after_import( $this->job, $report );
 	}
 
@@ -681,6 +713,7 @@ class Three_Pass_Importer {
 	 * Pass 1, media — one file, matched by checksum before it is sideloaded.
 	 *
 	 * @since 0.2.0
+	 * @since 0.3.0 Keeps the module's protected upload directories.
 	 *
 	 * @param array<string,mixed> $record One media record.
 	 * @param Report              $report Outcome report.
@@ -688,7 +721,7 @@ class Three_Pass_Importer {
 	 */
 	private function create_media( array $record, Report $report ): void {
 		if ( $this->may_upload() ) {
-			( new Media_Importer( $this->package->work_dir() ) )->import( array( $record ), $this->map, $report, $this->restore );
+			( new Media_Importer( $this->package->work_dir(), $this->module->protected_upload_dirs() ) )->import( array( $record ), $this->map, $report, $this->restore );
 		}
 	}
 
@@ -770,6 +803,7 @@ class Three_Pass_Importer {
 	 * Pass 2 — rewrite one post's references against the now-complete map.
 	 *
 	 * @since 0.2.0
+	 * @since 0.3.0 Rewrites attachment URLs too.
 	 *
 	 * @param array<string,mixed> $record One post record.
 	 * @param Report              $report Outcome report.
@@ -784,7 +818,7 @@ class Three_Pass_Importer {
 
 		$new_id = $this->imported[ $old_id ];
 		$meta   = isset( $record['meta'] ) && is_array( $record['meta'] ) ? $record['meta'] : array();
-		$walker = new Reference_Walker();
+		$walker = new Reference_Walker( $this->media_urls() );
 		$map    = $this->map;
 
 		// Hint keys may address a path inside a value, so they are grouped by the
@@ -1162,6 +1196,7 @@ class Three_Pass_Importer {
 	 * Ids a record references that neither the package nor this site can supply.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Reads `<id>_<number>` under a suffixed hint.
 	 *
 	 * @param array<string,mixed> $record   One post record.
 	 * @param array<int,bool>     $in_scope Ids the package carries.
@@ -1182,7 +1217,7 @@ class Three_Pass_Importer {
 			}
 
 			foreach ( (array) $meta[ $parsed['key'] ] as $value ) {
-				foreach ( Hint_Path::collect_at( $value, $parsed['segments'] ) as $id ) {
+				foreach ( Hint_Path::collect_at( $value, $parsed['segments'], $hint->is_suffixed() ) as $id ) {
 					if ( ! isset( $in_scope[ $id ] ) ) {
 						$missing[] = $id;
 					}

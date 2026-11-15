@@ -25,6 +25,11 @@ class Reference_Hint {
 	const TYPE_USER       = 'user';
 
 	/**
+	 * A URL of an attachment's file, rewritten to the imported attachment's URL.
+	 */
+	const TYPE_ATTACHMENT_URL = 'attachment_url';
+
+	/**
 	 * Reference type, one of the TYPE_* constants.
 	 *
 	 * @var string
@@ -51,24 +56,38 @@ class Reference_Hint {
 	private $taxonomy = '';
 
 	/**
+	 * Whether an id may carry a `_<number>` suffix that is kept as written.
+	 *
+	 * Easy Digital Downloads names "download 123, price option 2" as `123_2`.
+	 * The leading number is the id; the suffix is local to that download.
+	 *
+	 * @var bool
+	 */
+	private $suffixed = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Takes $suffixed.
 	 *
 	 * @param string $type     Reference type.
 	 * @param bool   $is_list  Whether the value holds a list of ids.
 	 * @param string $taxonomy Taxonomy a term hint is confined to, or ''.
+	 * @param bool   $suffixed Whether an id may carry a kept `_<number>` suffix.
 	 */
-	public function __construct( string $type, bool $is_list = false, string $taxonomy = '' ) {
+	public function __construct( string $type, bool $is_list = false, string $taxonomy = '', bool $suffixed = false ) {
 		$this->type     = $type;
 		$this->is_list  = $is_list;
 		$this->taxonomy = $taxonomy;
+		$this->suffixed = $suffixed;
 	}
 
 	/**
 	 * Build from the string form a module author writes.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 A trailing `^` on the type ('post^') allows `<id>_<number>`.
 	 *
 	 * @param string $notation For example 'post[]' or 'attachment'.
 	 * @return Reference_Hint|null Null when the type is not recognised.
@@ -76,6 +95,8 @@ class Reference_Hint {
 	public static function from( string $notation ): ?Reference_Hint {
 		$is_list  = ( '[]' === substr( $notation, -2 ) );
 		$type     = $is_list ? substr( $notation, 0, -2 ) : $notation;
+		$suffixed = ( '^' === substr( $type, -1 ) );
+		$type     = $suffixed ? substr( $type, 0, -1 ) : $type;
 		$taxonomy = '';
 
 		// term:trip-packages-categories confines a term hint to one taxonomy.
@@ -88,6 +109,7 @@ class Reference_Hint {
 			self::TYPE_ATTACHMENT,
 			self::TYPE_TERM,
 			self::TYPE_USER,
+			self::TYPE_ATTACHMENT_URL,
 		);
 
 		if ( ! in_array( $type, $known, true ) ) {
@@ -98,7 +120,7 @@ class Reference_Hint {
 			return null;
 		}
 
-		return new self( $type, $is_list, $taxonomy );
+		return new self( $type, $is_list, $taxonomy, $suffixed );
 	}
 
 	/**
@@ -124,17 +146,29 @@ class Reference_Hint {
 	}
 
 	/**
+	 * Whether an id may carry a kept `_<number>` suffix.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @return bool
+	 */
+	public function is_suffixed(): bool {
+		return $this->suffixed;
+	}
+
+	/**
 	 * The object type used as the Id_Map bucket.
 	 *
 	 * Attachments are posts: an attachment id and a post id share one id space,
 	 * so they must share one map bucket or a remap silently misses.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Attachment URL hints use the post bucket too.
 	 *
 	 * @return string
 	 */
 	public function map_bucket(): string {
-		if ( self::TYPE_ATTACHMENT === $this->type ) {
+		if ( self::TYPE_ATTACHMENT === $this->type || self::TYPE_ATTACHMENT_URL === $this->type ) {
 			return self::TYPE_POST;
 		}
 

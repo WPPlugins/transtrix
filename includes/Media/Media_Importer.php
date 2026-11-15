@@ -37,20 +37,31 @@ class Media_Importer {
 	private $work_dir;
 
 	/**
+	 * Top-level upload directories whose files keep their place.
+	 *
+	 * @var string[]
+	 */
+	private $protected_dirs;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Takes $protected_dirs.
 	 *
-	 * @param string $work_dir Trailing-slashed extraction directory.
+	 * @param string   $work_dir       Trailing-slashed extraction directory.
+	 * @param string[] $protected_dirs Top-level upload directories whose files keep their place.
 	 */
-	public function __construct( string $work_dir ) {
-		$this->work_dir = trailingslashit( $work_dir );
+	public function __construct( string $work_dir, array $protected_dirs = array() ) {
+		$this->work_dir       = trailingslashit( $work_dir );
+		$this->protected_dirs = $protected_dirs;
 	}
 
 	/**
 	 * Import every media record, filling the id map.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 A protected file matches only a copy in its protected directory.
 	 *
 	 * @param array<int,array<string,mixed>> $records Media records from the package.
 	 * @param Id_Map                         $map     The id map to fill.
@@ -67,7 +78,7 @@ class Media_Importer {
 				continue;
 			}
 
-			$existing = $this->find_by_checksum( (string) ( $record['sha256'] ?? '' ) );
+			$existing = $this->find_by_checksum( (string) ( $record['sha256'] ?? '' ), $this->protected_subdir( $record ) );
 
 			if ( $existing > 0 ) {
 				$map->add( Reference_Hint::TYPE_POST, $old_id, $existing );
@@ -92,11 +103,13 @@ class Media_Importer {
 	 * Find an attachment already carrying this checksum.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 A protected file only matches a copy inside the same protected directory.
 	 *
 	 * @param string $checksum sha256 of the file.
+	 * @param string $subdir   Protected sub-directory the file belongs in, or ''.
 	 * @return int Attachment id, or 0.
 	 */
-	private function find_by_checksum( string $checksum ): int {
+	private function find_by_checksum( string $checksum, string $subdir = '' ): int {
 		if ( '' === $checksum ) {
 			return 0;
 		}
@@ -105,7 +118,7 @@ class Media_Importer {
 			array(
 				'post_type'              => 'attachment',
 				'post_status'            => 'any',
-				'posts_per_page'         => 1,
+				'posts_per_page'         => '' === $subdir ? 1 : 20,
 				'fields'                 => 'ids',
 				'no_found_rows'          => true,
 				'update_post_term_cache' => false,
@@ -114,7 +127,43 @@ class Media_Importer {
 			)
 		);
 
-		return empty( $found ) ? 0 : (int) $found[0];
+		if ( '' === $subdir ) {
+			return empty( $found ) ? 0 : (int) $found[0];
+		}
+
+		// A public copy of a paid file is not a match: linking to it would
+		// hand out the file the protected directory exists to hold back.
+		$top = strtok( $subdir, '/' ) . '/';
+
+		foreach ( $found as $id ) {
+			if ( 0 === strpos( (string) get_post_meta( (int) $id, '_wp_attached_file', true ), $top ) ) {
+				return (int) $id;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * The upload sub-directory a protected file must keep, or '' for any other file.
+	 *
+	 * The path comes from the package, so only plain directory names pass; a
+	 * protected file with any other path still lands in its protected root.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param array<string,mixed> $record One media record.
+	 * @return string
+	 */
+	private function protected_subdir( array $record ): string {
+		$subdir = (string) ( $record['subdir'] ?? '' );
+		$top    = explode( '/', $subdir )[0];
+
+		if ( '' === $top || ! in_array( $top, $this->protected_dirs, true ) ) {
+			return '';
+		}
+
+		return 1 === preg_match( '#^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$#', $subdir ) ? $subdir : $top;
 	}
 
 	/**
@@ -122,6 +171,7 @@ class Media_Importer {
 	 *
 	 * @since 0.1.0
 	 * @since 0.2.0 Copies the packaged sizes instead of rebuilding them.
+	 * @since 0.3.0 Keeps a protected file in its protected directory.
 	 *
 	 * @param array<string,mixed> $record One media record.
 	 * @return int|\WP_Error New attachment id.
@@ -157,7 +207,24 @@ class Media_Importer {
 			'error'    => 0,
 		);
 
-		$upload = wp_handle_sideload( $sideload, array( 'test_form' => false ) );
+		$subdir   = $this->protected_subdir( $record );
+		$keep_dir = static function ( array $dirs ) use ( $subdir ): array {
+			$dirs['subdir'] = '/' . $subdir;
+			$dirs['path']   = $dirs['basedir'] . $dirs['subdir'];
+			$dirs['url']    = $dirs['baseurl'] . $dirs['subdir'];
+
+			return $dirs;
+		};
+
+		if ( '' !== $subdir ) {
+			add_filter( 'upload_dir', $keep_dir, PHP_INT_MAX );
+		}
+
+		try {
+			$upload = wp_handle_sideload( $sideload, array( 'test_form' => false ) );
+		} finally {
+			remove_filter( 'upload_dir', $keep_dir, PHP_INT_MAX );
+		}
 
 		if ( ! empty( $upload['error'] ) || empty( $upload['file'] ) ) {
 			return new \WP_Error( 'transtrix_media_upload_failed', (string) ( $upload['error'] ?? __( 'The media file could not be saved.', 'transtrix' ) ) );

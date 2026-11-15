@@ -88,18 +88,33 @@ class Package_Writer {
 	private $excluded_meta_keys = array();
 
 	/**
+	 * Meta key prefixes that must not be written: entries given as 'prefix*'.
+	 *
+	 * @var string[]
+	 */
+	private $excluded_meta_prefixes = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 A trailing `*` on an excluded key excludes every key with that prefix.
 	 *
 	 * @param Job      $job                 The export job.
 	 * @param string[] $excluded_meta_keys  Meta keys the module forbids exporting.
 	 */
 	public function __construct( Job $job, array $excluded_meta_keys = array() ) {
-		$this->job                = $job;
-		$this->report             = new Report();
-		$this->media              = new Media_Collector();
-		$this->excluded_meta_keys = array_flip( array_map( 'strval', $excluded_meta_keys ) );
+		$this->job    = $job;
+		$this->report = new Report();
+		$this->media  = new Media_Collector();
+
+		foreach ( array_map( 'strval', $excluded_meta_keys ) as $key ) {
+			if ( '*' === substr( $key, -1 ) ) {
+				$this->excluded_meta_prefixes[] = substr( $key, 0, -1 );
+			} else {
+				$this->excluded_meta_keys[ $key ] = 1;
+			}
+		}
 	}
 
 	/**
@@ -177,7 +192,7 @@ class Package_Writer {
 		foreach ( get_post_meta( $post_id ) as $key => $values ) {
 			// A6: a denied key never reaches the package, so it cannot leak by
 			// being written, inspected in the zip, or shipped to a third party.
-			if ( isset( $this->excluded_meta_keys[ $key ] ) ) {
+			if ( $this->is_excluded( (string) $key ) ) {
 				continue;
 			}
 
@@ -358,5 +373,27 @@ class Package_Writer {
 		$parent = get_term( $parent_id, $taxonomy );
 
 		return ( $parent instanceof \WP_Term ) ? $parent->slug : '';
+	}
+
+	/**
+	 * Whether the module forbids a meta key, by name or by prefix.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param string $key Meta key.
+	 * @return bool
+	 */
+	private function is_excluded( string $key ): bool {
+		if ( isset( $this->excluded_meta_keys[ $key ] ) ) {
+			return true;
+		}
+
+		foreach ( $this->excluded_meta_prefixes as $prefix ) {
+			if ( 0 === strpos( $key, $prefix ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

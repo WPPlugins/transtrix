@@ -185,6 +185,7 @@ class Core_Exporter implements Exporter {
 	 * another dependent is not followed.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Reads `<id>_<number>` under a suffixed hint.
 	 *
 	 * @param int[] $post_ids Selected post ids.
 	 * @return int[]
@@ -209,7 +210,7 @@ class Core_Exporter implements Exporter {
 
 			foreach ( $post_ids as $post_id ) {
 				foreach ( get_post_meta( (int) $post_id, $parsed['key'], false ) as $value ) {
-					$ids = array_merge( $ids, Hint_Path::collect_at( $value, $parsed['segments'] ) );
+					$ids = array_merge( $ids, Hint_Path::collect_at( $value, $parsed['segments'], $hint->is_suffixed() ) );
 				}
 			}
 		}
@@ -309,9 +310,37 @@ class Core_Exporter implements Exporter {
 	}
 
 	/**
+	 * Attachment ids behind the URLs at a path.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param mixed    $value    The whole meta value.
+	 * @param string[] $segments Path to the URLs.
+	 * @return int[]
+	 */
+	private function url_ids( $value, array $segments ): array {
+		$ids = array();
+
+		Hint_Path::rewrite_at(
+			maybe_unserialize( $value ),
+			$segments,
+			static function ( $url ) use ( &$ids ) {
+				if ( is_string( $url ) && '' !== $url ) {
+					$ids[] = attachment_url_to_postid( $url );
+				}
+
+				return $url;
+			}
+		);
+
+		return $ids;
+	}
+
+	/**
 	 * Attachment ids a post references, through hints and through its content.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Follows attachment URL hints too.
 	 *
 	 * @param int $post_id Post id.
 	 * @return int[]
@@ -322,7 +351,7 @@ class Core_Exporter implements Exporter {
 		foreach ( $this->module->reference_hints() as $hint_key => $notation ) {
 			$hint = Reference_Hint::from( (string) $notation );
 
-			if ( ! $hint instanceof Reference_Hint || Reference_Hint::TYPE_ATTACHMENT !== $hint->type() ) {
+			if ( ! $hint instanceof Reference_Hint || ! in_array( $hint->type(), array( Reference_Hint::TYPE_ATTACHMENT, Reference_Hint::TYPE_ATTACHMENT_URL ), true ) ) {
 				continue;
 			}
 
@@ -331,7 +360,7 @@ class Core_Exporter implements Exporter {
 			$parsed = Hint_Path::split( (string) $hint_key );
 
 			foreach ( get_post_meta( $post_id, $parsed['key'], false ) as $value ) {
-				$ids = array_merge( $ids, Hint_Path::collect_at( $value, $parsed['segments'] ) );
+				$ids = array_merge( $ids, Reference_Hint::TYPE_ATTACHMENT_URL === $hint->type() ? $this->url_ids( $value, $parsed['segments'] ) : Hint_Path::collect_at( $value, $parsed['segments'] ) );
 			}
 		}
 

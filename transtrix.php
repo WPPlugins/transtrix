@@ -3,7 +3,7 @@
  * Plugin Name:       Transtrix – Site Migration, Import & Export
  * Plugin URI:        https://transtrix.com/
  * Description:       Migrate a whole WordPress site, or move only the pages, posts, trips and products you pick, with their images, categories and links. Works with WP Travel Engine and WooCommerce.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            Aayush Kalikote
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TRANSTRIX_VERSION', '0.2.0' );
+define( 'TRANSTRIX_VERSION', '0.3.0' );
 define( 'TRANSTRIX_FILE', __FILE__ );
 define( 'TRANSTRIX_PATH', plugin_dir_path( __FILE__ ) );
 define( 'TRANSTRIX_URL', plugin_dir_url( __FILE__ ) );

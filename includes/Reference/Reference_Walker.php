@@ -29,6 +29,24 @@ class Reference_Walker {
 	private $unresolved = array();
 
 	/**
+	 * Source attachment URL => source attachment id, for attachment_url hints.
+	 *
+	 * @var array<string,int>
+	 */
+	private $urls;
+
+	/**
+	 * Constructor.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param array<string,int> $urls Source attachment URL => source attachment id.
+	 */
+	public function __construct( array $urls = array() ) {
+		$this->urls = $urls;
+	}
+
+	/**
 	 * Rewrite every id inside a value.
 	 *
 	 * @since 0.1.0
@@ -53,6 +71,7 @@ class Reference_Walker {
 	 * Recursive worker.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Hands attachment URL hints to remap_url().
 	 *
 	 * @param mixed          $value Current node.
 	 * @param Reference_Hint $hint  Reference hint.
@@ -65,6 +84,10 @@ class Reference_Walker {
 				$value[ $key ] = $this->walk( $item, $hint, $map );
 			}
 			return $value;
+		}
+
+		if ( Reference_Hint::TYPE_ATTACHMENT_URL === $hint->type() ) {
+			return is_string( $value ) ? $this->remap_url( $value, $hint, $map ) : $value;
 		}
 
 		if ( is_int( $value ) ) {
@@ -83,6 +106,7 @@ class Reference_Walker {
 	 * Handle the three string shapes: serialized, JSON, plain numeric.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Reads `<id>_<number>` under a suffixed hint.
 	 *
 	 * @param string         $value Current node.
 	 * @param Reference_Hint $hint  Reference hint.
@@ -122,6 +146,10 @@ class Reference_Walker {
 			return (string) $this->remap( (int) $value, $hint, $map );
 		}
 
+		if ( $hint->is_suffixed() && 1 === preg_match( '/^(\d+)(_\d+)$/', $value, $parts ) ) {
+			return $this->remap( (int) $parts[1], $hint, $map ) . $parts[2];
+		}
+
 		// A comma-separated list of ids, which is how more than one plugin
 		// denormalises a relationship. Only ever reached under a list hint, so
 		// an ordinary comma-separated string is never touched.
@@ -136,6 +164,36 @@ class Reference_Walker {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Point a source attachment URL at the imported attachment's URL.
+	 *
+	 * A URL the package carries no attachment for (an external file, a path
+	 * typed by hand) is not a reference and is left alone.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @param string         $url  Source-site URL.
+	 * @param Reference_Hint $hint Reference hint.
+	 * @param Id_Map         $map  The id map.
+	 * @return string
+	 */
+	private function remap_url( string $url, Reference_Hint $hint, Id_Map $map ): string {
+		if ( ! isset( $this->urls[ $url ] ) ) {
+			return $url;
+		}
+
+		$old = (int) $this->urls[ $url ];
+		$new = $this->remap( $old, $hint, $map );
+
+		if ( $new === $old && ! $map->has( $hint->map_bucket(), $old ) ) {
+			return $url;
+		}
+
+		$new_url = wp_get_attachment_url( $new );
+
+		return is_string( $new_url ) && '' !== $new_url ? $new_url : $url;
 	}
 
 	/**

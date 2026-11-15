@@ -39,6 +39,7 @@ class Media_Collector {
 	 *
 	 * @since 0.1.0
 	 * @since 0.2.0 Also collects the generated sizes and their metadata.
+	 * @since 0.3.0 Records the source URL and upload sub-directory.
 	 *
 	 * @param int $attachment_id Attachment id.
 	 * @return true|string True, or a reason it could not be collected.
@@ -66,6 +67,7 @@ class Media_Collector {
 
 		$filename      = wp_basename( $file );
 		$relative_path = 'media/' . $attachment_id . '/' . $filename;
+		$subdir        = dirname( (string) get_post_meta( $attachment_id, '_wp_attached_file', true ) );
 
 		$this->files[ $relative_path ] = array(
 			'path'   => $file,
@@ -84,6 +86,10 @@ class Media_Collector {
 			'alt'           => (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ),
 			'post_parent'   => (int) $post->post_parent,
 			'post_date_gmt' => $post->post_date_gmt,
+			// Where it lived, so a link to it can follow it and a protected
+			// directory can keep it.
+			'url'           => (string) wp_get_attachment_url( $attachment_id ),
+			'subdir'        => '.' === $subdir ? '' : $subdir,
 		);
 
 		$metadata = $this->add_sizes( $attachment_id, $file );

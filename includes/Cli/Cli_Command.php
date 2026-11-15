@@ -251,6 +251,7 @@ class Cli_Command {
 	 * : The job id printed by the import.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Also reports the orders, customers and codes it deleted.
 	 *
 	 * @param array<int,string>    $args       Positional arguments.
 	 * @param array<string,string> $assoc_args Flags.
@@ -276,9 +277,10 @@ class Cli_Command {
 
 		WP_CLI::success(
 			sprintf(
-				'Deleted %d posts and %d terms, restored %d posts.',
+				'Deleted %d posts, %d terms and %d other objects (orders, customers, codes), restored %d posts.',
 				$undone['posts_deleted'],
 				$undone['terms_deleted'],
+				$undone['objects_deleted'],
 				$undone['posts_restored']
 			)
 		);

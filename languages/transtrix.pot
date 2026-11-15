@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Transtrix – Site Migration, Import & Export 0.2.0\n"
+"Project-Id-Version: Transtrix – Site Migration, Import & Export 0.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/transtrix\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-08T06:19:00+00:00\n"
+"POT-Creation-Date: 2026-11-15T08:23:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: transtrix\n"
@@ -273,6 +273,10 @@ msgstr ""
 msgid "Installed plugins, so the new site has the same features."
 msgstr ""
 
+#: includes/Import/Account_Importer.php:73
+msgid "This email belongs to a staff account here, so its orders were imported as guest orders."
+msgstr ""
+
 #: includes/Import/Import_Task.php:224
 #: includes/Rest/Controllers/Export.php:130
 #: includes/Rest/Controllers/Import.php:632
@@ -281,90 +285,90 @@ msgid "That module is not available on this site."
 msgstr ""
 
 #. translators: %s: comma-separated content type names.
-#: includes/Import/Three_Pass_Importer.php:438
+#: includes/Import/Three_Pass_Importer.php:466
 #, php-format
 msgid "Not imported, because this site has no place to store them: %s."
 msgstr ""
 
-#: includes/Import/Three_Pass_Importer.php:447
+#: includes/Import/Three_Pass_Importer.php:475
 msgid "Orders, customers and store settings in this package were not imported. Only an administrator can import them."
 msgstr ""
 
-#: includes/Import/Three_Pass_Importer.php:452
+#: includes/Import/Three_Pass_Importer.php:480
 #: dist/admin.js:979
 #: dist/admin.js:1135
 msgid "Media"
 msgstr ""
 
-#: includes/Import/Three_Pass_Importer.php:452
+#: includes/Import/Three_Pass_Importer.php:480
 msgid "Images and files were left out: your account cannot upload files."
 msgstr ""
 
 #. translators: %s: plugin or module name, e.g. WooCommerce.
-#: includes/Import/Three_Pass_Importer.php:591
+#: includes/Import/Three_Pass_Importer.php:623
 #, php-format
 msgid "This package needs %s, which is not active on this site. Install and activate it, then import again. Nothing has been changed."
 msgstr ""
 
 #. translators: %s: comma-separated content type names.
-#: includes/Import/Three_Pass_Importer.php:628
+#: includes/Import/Three_Pass_Importer.php:660
 #, php-format
 msgid "This package contains content types it is not allowed to import: %s. Nothing has been changed."
 msgstr ""
 
 #. translators: %s: comma-separated content type names.
-#: includes/Import/Three_Pass_Importer.php:636
+#: includes/Import/Three_Pass_Importer.php:668
 #, php-format
 msgid "This site has no place to store these content types: %s. Activate the plugin that adds them, then import again. Nothing has been changed."
 msgstr ""
 
-#: includes/Import/Three_Pass_Importer.php:731
+#: includes/Import/Three_Pass_Importer.php:764
 msgid "You are not allowed to create or change this item."
 msgstr ""
 
-#: includes/Import/Three_Pass_Importer.php:819
+#: includes/Import/Three_Pass_Importer.php:853
 msgid "This hidden field was left out: only an administrator can import it."
 msgstr ""
 
 #. translators: %s: comma-separated list of ids.
-#: includes/Import/Three_Pass_Importer.php:857
+#: includes/Import/Three_Pass_Importer.php:891
 #, php-format
 msgid "These linked items could not be found: %s"
 msgstr ""
 
-#: includes/Import/Three_Pass_Importer.php:1030
+#: includes/Import/Three_Pass_Importer.php:1064
 msgid "This site has no place for these categories, so they were not added. Activate the plugin that adds them, then import again."
 msgstr ""
 
-#: includes/Media/Media_Collector.php:50
+#: includes/Media/Media_Collector.php:51
 msgid "This item is not a media file."
 msgstr ""
 
-#: includes/Media/Media_Collector.php:56
+#: includes/Media/Media_Collector.php:57
 msgid "The media file is missing from the server."
 msgstr ""
 
-#: includes/Media/Media_Collector.php:64
+#: includes/Media/Media_Collector.php:65
 msgid "The media file could not be read."
 msgstr ""
 
-#: includes/Media/Media_Importer.php:66
+#: includes/Media/Media_Importer.php:77
 msgid "(unnamed media)"
 msgstr ""
 
-#: includes/Media/Media_Importer.php:66
+#: includes/Media/Media_Importer.php:77
 msgid "This media item has no ID in the package."
 msgstr ""
 
-#: includes/Media/Media_Importer.php:134
+#: includes/Media/Media_Importer.php:184
 msgid "The package does not contain this media file."
 msgstr ""
 
-#: includes/Media/Media_Importer.php:141
+#: includes/Media/Media_Importer.php:191
 msgid "This media file is not a type this site accepts."
 msgstr ""
 
-#: includes/Media/Media_Importer.php:163
+#: includes/Media/Media_Importer.php:230
 msgid "The media file could not be saved."
 msgstr ""
 
@@ -379,6 +383,88 @@ msgstr ""
 #: includes/Modules/Core/Core_Module.php:76
 msgid "Posts, pages and media, with their categories and tags."
 msgstr ""
+
+#: includes/Modules/EDD/EDD_Customers.php:209
+msgid "Easy Digital Downloads could not save this customer."
+msgstr ""
+
+#. translators: %s: discount code.
+#: includes/Modules/EDD/EDD_Discounts.php:190
+#, php-format
+msgid "Discount code %s"
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Discounts.php:214
+msgid "Easy Digital Downloads could not save this discount code."
+msgstr ""
+
+#. translators: %s: comma-separated ids.
+#: includes/Modules/EDD/EDD_Discounts.php:235
+#, php-format
+msgid "Some downloads or categories this code is limited to were not in the package, so those limits were removed: %s"
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Module.php:73
+#: includes/Modules/EDD/EDD_Module.php:102
+msgid "Easy Digital Downloads"
+msgstr ""
+
+#. translators: %s: Easy Digital Downloads version.
+#: includes/Modules/EDD/EDD_Module.php:101
+#, php-format
+msgid "Easy Digital Downloads v%s"
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Module.php:113
+msgid "Downloads with their prices, files and bundles, plus categories, tags and discount codes. Orders, refunds and customers can come too; importing them never charges or emails anyone. Files for sale stay protected on the new site."
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Module.php:204
+msgid "Discount codes"
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Module.php:207
+#: includes/Modules/Woo/Woo_Module.php:327
+msgid "Orders"
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Module.php:208
+#: includes/Modules/Woo/Woo_Module.php:328
+msgid "Customers"
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Module.php:347
+msgid "Easy Digital Downloads has a database upgrade to finish on this site. Open Downloads in the dashboard, finish the upgrade it asks for, then import again. Nothing has been changed."
+msgstr ""
+
+#. translators: %s: comma-separated names of Easy Digital Downloads data tables.
+#: includes/Modules/EDD/EDD_Module.php:367
+#, php-format
+msgid "Easy Digital Downloads is active, but its setup is incomplete: some of its data tables are missing (%s). Deactivate and reactivate Easy Digital Downloads, then import again. Nothing has been changed."
+msgstr ""
+
+#. translators: %d: order number on the source site.
+#: includes/Modules/EDD/EDD_Orders.php:277
+#: includes/Modules/Woo/Woo_Orders.php:444
+#, php-format
+msgid "Order #%d"
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Orders.php:306
+msgid "Easy Digital Downloads could not save this order."
+msgstr ""
+
+#: includes/Modules/EDD/EDD_Orders.php:310
+msgid "A refund of this order could not be saved."
+msgstr ""
+
+#. translators: %d: number of order lines.
+#: includes/Modules/EDD/EDD_Orders.php:373
+#, php-format
+msgid "%d line refers to a download that was not in this package, so it keeps its name and price but links to no download."
+msgid_plural "%d lines refer to downloads that were not in this package, so they keep their names and prices but link to no download."
+msgstr[0] ""
+msgstr[1] ""
 
 #: includes/Modules/Woo/Woo_Module.php:78
 #: includes/Modules/Woo/Woo_Module.php:106
@@ -401,26 +487,8 @@ msgstr ""
 msgid "WooCommerce is active, but its setup is incomplete: these database tables are missing: %s. Go to WooCommerce → Status → Tools and run “Verify base database tables”, then import again. Nothing has been changed."
 msgstr ""
 
-#: includes/Modules/Woo/Woo_Module.php:327
-msgid "Orders"
-msgstr ""
-
-#: includes/Modules/Woo/Woo_Module.php:328
-msgid "Customers"
-msgstr ""
-
-#: includes/Modules/Woo/Woo_Orders.php:422
-msgid "This email belongs to a staff account here, so its orders were imported as guest orders."
-msgstr ""
-
-#. translators: %d: order number on the source site.
-#: includes/Modules/Woo/Woo_Orders.php:487
-#, php-format
-msgid "Order #%d"
-msgstr ""
-
 #. translators: %d: number of order lines.
-#: includes/Modules/Woo/Woo_Orders.php:549
+#: includes/Modules/Woo/Woo_Orders.php:506
 #, php-format
 msgid "%d line refers to a product that was not in this package, so it keeps its name and price but links to no product."
 msgid_plural "%d lines refer to products that were not in this package, so they keep their names and prices but link to no product."
@@ -501,19 +569,19 @@ msgstr ""
 msgid "The package could not be saved on this site. Check that the uploads folder is writable and the server has free space."
 msgstr ""
 
-#: includes/Package/Package_Writer.php:167
+#: includes/Package/Package_Writer.php:182
 msgid "This item no longer exists on this site."
 msgstr ""
 
-#: includes/Package/Package_Writer.php:277
-#: includes/Package/Package_Writer.php:281
-#: includes/Package/Package_Writer.php:288
-#: includes/Package/Package_Writer.php:313
-#: includes/Package/Package_Writer.php:338
+#: includes/Package/Package_Writer.php:292
+#: includes/Package/Package_Writer.php:296
+#: includes/Package/Package_Writer.php:303
+#: includes/Package/Package_Writer.php:328
+#: includes/Package/Package_Writer.php:353
 msgid "The package could not be written. Check that the uploads folder has free space."
 msgstr ""
 
-#: includes/Package/Package_Writer.php:320
+#: includes/Package/Package_Writer.php:335
 msgid "The package could not be created. Check that the uploads folder is writable."
 msgstr ""
 

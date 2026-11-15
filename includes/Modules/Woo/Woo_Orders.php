@@ -7,6 +7,7 @@
 
 namespace Transtrix\Modules\Woo;
 
+use Transtrix\Import\Account_Importer;
 use Transtrix\Import\Restore_Point;
 use Transtrix\Reference\Id_Map;
 use Transtrix\Result\Report;
@@ -305,30 +306,27 @@ class Woo_Orders {
 	 * A customer: the account, its profile and its addresses. No password.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 The account fields come from Account_Importer.
 	 *
 	 * @param int $user_id User id.
 	 * @return array<string,mixed>|null Null when the user is gone.
 	 */
 	private static function customer_record( int $user_id ): ?array {
-		$user = get_userdata( $user_id );
+		$record = Account_Importer::export( $user_id );
 
-		if ( ! $user instanceof \WP_User ) {
+		if ( null === $record ) {
 			return null;
 		}
 
 		$customer = new \WC_Customer( $user_id );
 
-		return array(
-			'id'              => $user_id,
-			'user_login'      => $user->user_login,
-			'user_email'      => $user->user_email,
-			'display_name'    => $user->display_name,
-			'first_name'      => $user->first_name,
-			'last_name'       => $user->last_name,
-			'user_registered' => $user->user_registered,
-			'billing'         => $customer->get_billing( 'edit' ),
-			'shipping'        => $customer->get_shipping( 'edit' ),
-			'is_paying'       => $customer->get_is_paying_customer( 'edit' ),
+		return array_merge(
+			$record,
+			array(
+				'billing'   => $customer->get_billing( 'edit' ),
+				'shipping'  => $customer->get_shipping( 'edit' ),
+				'is_paying' => $customer->get_is_paying_customer( 'edit' ),
+			)
 		);
 	}
 
@@ -395,6 +393,7 @@ class Woo_Orders {
 	 * An existing account is never changed: the person may already shop here.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Matches and creates the account through Account_Importer.
 	 *
 	 * @param array<string,mixed> $record  Customer record.
 	 * @param Id_Map              $map     Id map.
@@ -403,59 +402,17 @@ class Woo_Orders {
 	 * @return void
 	 */
 	private static function import_customer( array $record, Id_Map $map, Restore_Point $restore, Report $report ): void {
-		$old_id = (int) ( $record['id'] ?? 0 );
-		$email  = sanitize_email( (string) ( $record['user_email'] ?? '' ) );
+		$account = Account_Importer::resolve( $record, 'customer', self::KIND_CUSTOMER, $map, $restore, $report );
 
-		if ( '' === $email ) {
-			return;
-		}
-
-		$existing = get_user_by( 'email', $email );
-
-		if ( $existing instanceof \WP_User ) {
-			// A staff account with the same email is not this shopper: tying
-			// imported orders to an administrator would show them as theirs.
-			// Their orders arrive as guest orders, with the email kept.
-			if ( array() !== array_diff( (array) $existing->roles, array( 'customer', 'subscriber' ) ) ) {
-				$report->add_warning(
-					$email,
-					__( 'This email belongs to a staff account here, so its orders were imported as guest orders.', 'transtrix' )
-				);
-				return;
-			}
-
-			$map->add( 'user', $old_id, (int) $existing->ID );
+		if ( Account_Importer::MATCHED === $account['status'] ) {
 			$report->add_skipped();
+		}
+
+		if ( Account_Importer::CREATED !== $account['status'] ) {
 			return;
 		}
 
-		$login = sanitize_user( (string) ( $record['user_login'] ?? '' ), true );
-		$login = '' === $login || username_exists( $login ) ? sanitize_user( strstr( $email, '@', true ) . '-' . wp_generate_password( 4, false, false ), true ) : $login;
-
-		// wp_insert_user() sends no notification. The password is random: hashes
-		// do not travel, so the customer sets a new one with "Lost password".
-		$user_id = wp_insert_user(
-			array(
-				'user_login'      => $login,
-				'user_email'      => $email,
-				'user_pass'       => wp_generate_password( 24 ),
-				'display_name'    => (string) ( $record['display_name'] ?? '' ),
-				'first_name'      => (string) ( $record['first_name'] ?? '' ),
-				'last_name'       => (string) ( $record['last_name'] ?? '' ),
-				'user_registered' => (string) ( $record['user_registered'] ?? '' ),
-				'role'            => 'customer',
-			)
-		);
-
-		if ( is_wp_error( $user_id ) ) {
-			$report->add_failure( $email, $user_id->get_error_message() );
-			return;
-		}
-
-		$restore->record_created_object( self::KIND_CUSTOMER, (int) $user_id );
-		$map->add( 'user', $old_id, (int) $user_id );
-
-		$customer = new \WC_Customer( (int) $user_id );
+		$customer = new \WC_Customer( $account['user_id'] );
 
 		foreach ( array( 'billing', 'shipping' ) as $type ) {
 			self::set_address( $customer, $type, (array) ( $record[ $type ] ?? array() ) );
@@ -757,6 +714,7 @@ class Woo_Orders {
 	 * Delete orders, refunds or customers this import created.
 	 *
 	 * @since 0.1.0
+	 * @since 0.3.0 Accounts are undone through Account_Importer.
 	 *
 	 * @param string $kind KIND_ORDER or KIND_CUSTOMER.
 	 * @param int[]  $ids  Ids, newest first.
@@ -776,44 +734,21 @@ class Woo_Orders {
 		}
 
 		if ( self::KIND_CUSTOMER === $kind ) {
-			require_once ABSPATH . 'wp-admin/includes/user.php';
-
-			foreach ( $ids as $id ) {
-				// Kept once the account has a life of its own here: a new role,
-				// content they wrote, or an order placed since the import.
-				// Deleting it would take that with it.
-				if ( self::customer_in_use( (int) $id ) ) {
-					continue;
-				}
-
-				if ( wp_delete_user( $id ) ) {
-					++$deleted;
-				}
-			}
+			$deleted += Account_Importer::rollback( $ids, 'customer', array( __CLASS__, 'has_orders' ) );
 		}
 
 		return $deleted;
 	}
 
 	/**
-	 * Whether an imported customer account is now used for more than the import.
+	 * Whether an account has an order in any status.
 	 *
-	 * @since 0.1.0
+	 * @since 0.3.0
 	 *
 	 * @param int $user_id User id.
 	 * @return bool
 	 */
-	private static function customer_in_use( int $user_id ): bool {
-		$user = get_userdata( $user_id );
-
-		if ( ! $user instanceof \WP_User ) {
-			return true;
-		}
-
-		if ( array( 'customer' ) !== array_values( (array) $user->roles ) || count_user_posts( $user_id, get_post_types(), false ) > 0 ) {
-			return true;
-		}
-
+	public static function has_orders( int $user_id ): bool {
 		return function_exists( 'wc_get_orders' ) && array() !== (array) wc_get_orders(
 			array(
 				'customer_id' => $user_id,

@@ -139,6 +139,22 @@ class Restore_Point {
 	}
 
 	/**
+	 * Non-post objects this import created so far, kind => ids.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @return array<string,int[]>
+	 */
+	public function created_objects(): array {
+		return array_map(
+			static function ( $ids ) {
+				return array_map( 'intval', (array) $ids );
+			},
+			$this->created_objects
+		);
+	}
+
+	/**
 	 * Posts this import created so far.
 	 *
 	 * @since 0.1.0

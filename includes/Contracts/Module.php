@@ -211,6 +211,21 @@ abstract class Module {
 	}
 
 	/**
+	 * Top-level upload directories whose files must keep their place.
+	 *
+	 * A store that sells files keeps them in a directory the web server will
+	 * not serve (Easy Digital Downloads' `uploads/edd`). Imported into the
+	 * usual dated directory, a paid file would get a public URL.
+	 *
+	 * @since 0.3.0
+	 *
+	 * @return string[]
+	 */
+	public function protected_upload_dirs(): array {
+		return array();
+	}
+
+	/**
 	 * Last chance to widen or narrow the job before the package is written.
 	 *
 	 * @since 0.1.0

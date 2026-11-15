@@ -25,6 +25,7 @@ const FILES = {
 	wptravelengine: 'wp-travel-engine.png',
 	'wp-travel-engine': 'wp-travel-engine.png',
 	woocommerce: 'woocommerce.svg',
+	edd: 'easy-digital-downloads.svg',
 };
 
 /**
