@@ -106,6 +106,7 @@ const ImportPage = () => {
 		upload.reset();
 		dryRun.reset();
 		run.reset();
+		rollback.reset();
 	};
 
 	// History hands over a package already stored here: skip the upload.
@@ -312,7 +313,15 @@ const ImportPage = () => {
 							'What actually happened, including what did not work.',
 							'transtrix'
 						) }
-						actions={ <StatusPill status={ result.status } /> }
+						actions={
+							<StatusPill
+								status={
+									rollback.isSuccess
+										? 'rolled-back'
+										: result.status
+								}
+							/>
+						}
 					>
 						<ReportSummary
 							counts={ result.counts }
@@ -324,14 +333,18 @@ const ImportPage = () => {
 								<Icon name="upload" />
 								{ __( 'Import another package', 'transtrix' ) }
 							</Button>
-							<Button
-								variant="danger"
-								onClick={ () => setConfirming( 'rollback' ) }
-								disabled={ rollback.isPending }
-							>
-								<Icon name="undo" />
-								{ __( 'Undo this import', 'transtrix' ) }
-							</Button>
+							{ ! rollback.isSuccess && (
+								<Button
+									variant="danger"
+									onClick={ () =>
+										setConfirming( 'rollback' )
+									}
+									disabled={ rollback.isPending }
+								>
+									<Icon name="undo" />
+									{ __( 'Undo this import', 'transtrix' ) }
+								</Button>
+							) }
 						</ButtonRow>
 					</Section>
 				) }

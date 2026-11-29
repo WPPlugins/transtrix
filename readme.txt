@@ -4,7 +4,7 @@ Tags: import, export, migration, woocommerce, backup
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,10 @@ No. It makes no outside requests. Your packages stay on your server until you do
 
 == Changelog ==
 
+= 0.4.0 - 29th November 2026 =
+* New Feature: Added migration for Advanced Custom Fields field groups, fields and field values, including images and relationships.
+* Fixed: Resolved an issue where the "Undo this import" button still showed on the import report after the import was undone.
+
 = 0.3.0 - 15th November 2026 =
 * New Feature: Added migration for Easy Digital Downloads downloads, bundles and discount codes, with their files, images, categories and tags.
 * New Feature: Added the option to include Easy Digital Downloads orders, refunds and customers. Imported orders charge no card, send no receipt and keep the original totals.
@@ -204,6 +208,9 @@ No. It makes no outside requests. Your packages stay on your server until you do
 
 
 == Upgrade Notice ==
+
+= 0.4.0 =
+Adds Advanced Custom Fields: move field groups, fields and field values, including their images and relationships. Update both the source and destination sites.
 
 = 0.3.0 =
 Adds Easy Digital Downloads: move downloads, files and discount codes, and optionally orders, refunds and customers. Update both the source and destination sites.

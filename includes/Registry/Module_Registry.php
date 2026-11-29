@@ -61,6 +61,23 @@ class Module_Registry {
 	}
 
 	/**
+	 * Every available module's hints for meta on other modules' posts.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function global_reference_hints(): array {
+		$hints = array();
+
+		foreach ( $this->available() as $module ) {
+			$hints += $module->global_reference_hints();
+		}
+
+		return $hints;
+	}
+
+	/**
 	 * Only the modules whose source plugin is active.
 	 *
 	 * @since 0.1.0

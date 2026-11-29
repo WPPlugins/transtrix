@@ -45,6 +45,8 @@ class ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870
         'Transtrix\\Import\\Three_Pass_Importer' => __DIR__ . '/../..' . '/includes/Import/Three_Pass_Importer.php',
         'Transtrix\\Media\\Media_Collector' => __DIR__ . '/../..' . '/includes/Media/Media_Collector.php',
         'Transtrix\\Media\\Media_Importer' => __DIR__ . '/../..' . '/includes/Media/Media_Importer.php',
+        'Transtrix\\Modules\\ACF\\ACF_Hints' => __DIR__ . '/../..' . '/includes/Modules/ACF/ACF_Hints.php',
+        'Transtrix\\Modules\\ACF\\ACF_Module' => __DIR__ . '/../..' . '/includes/Modules/ACF/ACF_Module.php',
         'Transtrix\\Modules\\Core\\Core_Exporter' => __DIR__ . '/../..' . '/includes/Modules/Core/Core_Exporter.php',
         'Transtrix\\Modules\\Core\\Core_Importer' => __DIR__ . '/../..' . '/includes/Modules/Core/Core_Importer.php',
         'Transtrix\\Modules\\Core\\Core_Module' => __DIR__ . '/../..' . '/includes/Modules/Core/Core_Module.php',

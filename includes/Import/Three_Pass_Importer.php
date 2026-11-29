@@ -107,6 +107,13 @@ class Three_Pass_Importer {
 	private $media_urls = null;
 
 	/**
+	 * Hint rules by the meta key they start with, built once per step.
+	 *
+	 * @var array<string,array<int,array{segments:string[],hint:Reference_Hint}>>|null
+	 */
+	private $rules = null;
+
+	/**
 	 * Taxonomies the package uses that this site does not register.
 	 *
 	 * @var array<string,bool>
@@ -804,6 +811,7 @@ class Three_Pass_Importer {
 	 *
 	 * @since 0.2.0
 	 * @since 0.3.0 Rewrites attachment URLs too.
+	 * @since 0.4.0 Applies the package's hints and `#` hint keys.
 	 *
 	 * @param array<string,mixed> $record One post record.
 	 * @param Report              $report Outcome report.
@@ -820,23 +828,6 @@ class Three_Pass_Importer {
 		$meta   = isset( $record['meta'] ) && is_array( $record['meta'] ) ? $record['meta'] : array();
 		$walker = new Reference_Walker( $this->media_urls() );
 		$map    = $this->map;
-
-		// Hint keys may address a path inside a value, so they are grouped by the
-		// meta key they start with: one meta value can carry more than one
-		// reference in different places.
-		$by_key = array();
-
-		foreach ( $this->module->reference_hints() as $hint_key => $notation ) {
-			$parsed = Hint_Path::split( (string) $hint_key );
-			$hint   = Reference_Hint::from( (string) $notation );
-
-			if ( $hint instanceof Reference_Hint ) {
-				$by_key[ $parsed['key'] ][] = array(
-					'segments' => $parsed['segments'],
-					'hint'     => $hint,
-				);
-			}
-		}
 
 		foreach ( $meta as $key => $values ) {
 			if ( self::is_protected_meta( (string) $key ) ) {
@@ -855,7 +846,7 @@ class Three_Pass_Importer {
 				continue;
 			}
 
-			$rules = isset( $by_key[ $key ] ) ? $by_key[ $key ] : array();
+			$rules = $this->rules_for( (string) $key );
 
 			delete_post_meta( $new_id, (string) $key );
 
@@ -1172,6 +1163,60 @@ class Three_Pass_Importer {
 	}
 
 	/**
+	 * The hints that apply: the module's, then those the package carries.
+	 *
+	 * The package's are another plugin's (Module::global_reference_hints()),
+	 * applied on the source site; this site may not have that plugin's fields.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @return array<string,string>
+	 */
+	private function hints(): array {
+		return $this->module->reference_hints() + $this->package->hints();
+	}
+
+	/**
+	 * The hint rules for one meta key.
+	 *
+	 * Hint keys may address a path inside a value, so they are grouped by the
+	 * meta key they start with: one meta value can carry more than one
+	 * reference in different places.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @param string $key Meta key.
+	 * @return array<int,array{segments:string[],hint:Reference_Hint}>
+	 */
+	private function rules_for( string $key ): array {
+		if ( null === $this->rules ) {
+			$this->rules = array();
+
+			foreach ( $this->hints() as $hint_key => $notation ) {
+				$parsed = Hint_Path::split( (string) $hint_key );
+				$hint   = Reference_Hint::from( (string) $notation );
+
+				if ( $hint instanceof Reference_Hint ) {
+					$this->rules[ $parsed['key'] ][] = array(
+						'segments' => $parsed['segments'],
+						'hint'     => $hint,
+					);
+				}
+			}
+		}
+
+		$rules = $this->rules[ $key ] ?? array();
+
+		foreach ( $this->rules as $hint_key => $patterned ) {
+			if ( (string) $hint_key !== $key && Hint_Path::matches( (string) $hint_key, $key ) ) {
+				$rules = array_merge( $rules, $patterned );
+			}
+		}
+
+		return $rules;
+	}
+
+	/**
 	 * Every source id the package can resolve on its own.
 	 *
 	 * @since 0.1.0
@@ -1197,29 +1242,30 @@ class Three_Pass_Importer {
 	 *
 	 * @since 0.1.0
 	 * @since 0.3.0 Reads `<id>_<number>` under a suffixed hint.
+	 * @since 0.4.0 Applies the package's hints and `#` hint keys.
 	 *
 	 * @param array<string,mixed> $record   One post record.
 	 * @param array<int,bool>     $in_scope Ids the package carries.
 	 * @return int[]
 	 */
 	private function unresolvable_ids( array $record, array $in_scope ): array {
-		$hints   = $this->module->reference_hints();
 		$meta    = isset( $record['meta'] ) && is_array( $record['meta'] ) ? $record['meta'] : array();
 		$missing = array();
 
-		foreach ( $hints as $hint_key => $notation ) {
-			$hint   = Reference_Hint::from( (string) $notation );
-			$parsed = Hint_Path::split( (string) $hint_key );
+		foreach ( array_keys( $meta ) as $key ) {
+			foreach ( $this->rules_for( (string) $key ) as $rule ) {
+				$hint = $rule['hint'];
 
-			// Term hints resolve against terms, not the package's post ids.
-			if ( ! $hint instanceof Reference_Hint || ! $hint->reports_unresolved() || Reference_Hint::TYPE_TERM === $hint->type() || ! isset( $meta[ $parsed['key'] ] ) ) {
-				continue;
-			}
+				// Term hints resolve against terms, not the package's post ids.
+				if ( ! $hint->reports_unresolved() || Reference_Hint::TYPE_TERM === $hint->type() ) {
+					continue;
+				}
 
-			foreach ( (array) $meta[ $parsed['key'] ] as $value ) {
-				foreach ( Hint_Path::collect_at( $value, $parsed['segments'], $hint->is_suffixed() ) as $id ) {
-					if ( ! isset( $in_scope[ $id ] ) ) {
-						$missing[] = $id;
+				foreach ( (array) $meta[ $key ] as $value ) {
+					foreach ( Hint_Path::collect_at( $value, $rule['segments'], $hint->is_suffixed() ) as $id ) {
+						if ( ! isset( $in_scope[ $id ] ) ) {
+							$missing[] = $id;
+						}
 					}
 				}
 			}

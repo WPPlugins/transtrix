@@ -30,6 +30,8 @@ return array(
     'Transtrix\\Import\\Three_Pass_Importer' => $baseDir . '/includes/Import/Three_Pass_Importer.php',
     'Transtrix\\Media\\Media_Collector' => $baseDir . '/includes/Media/Media_Collector.php',
     'Transtrix\\Media\\Media_Importer' => $baseDir . '/includes/Media/Media_Importer.php',
+    'Transtrix\\Modules\\ACF\\ACF_Hints' => $baseDir . '/includes/Modules/ACF/ACF_Hints.php',
+    'Transtrix\\Modules\\ACF\\ACF_Module' => $baseDir . '/includes/Modules/ACF/ACF_Module.php',
     'Transtrix\\Modules\\Core\\Core_Exporter' => $baseDir . '/includes/Modules/Core/Core_Exporter.php',
     'Transtrix\\Modules\\Core\\Core_Importer' => $baseDir . '/includes/Modules/Core/Core_Importer.php',
     'Transtrix\\Modules\\Core\\Core_Module' => $baseDir . '/includes/Modules/Core/Core_Module.php',

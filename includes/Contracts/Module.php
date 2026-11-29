@@ -108,6 +108,21 @@ abstract class Module {
 	abstract public function reference_hints(): array;
 
 	/**
+	 * Reference hints for meta this plugin writes onto other modules' posts.
+	 *
+	 * A field plugin stores its values on pages, products and trips alike, so
+	 * its hints apply to every module's export while the plugin is active, and
+	 * travel in the package so the importing site needs no copy of them.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function global_reference_hints(): array {
+		return array();
+	}
+
+	/**
 	 * Post type => count, for the module card.
 	 *
 	 * @since 0.1.0

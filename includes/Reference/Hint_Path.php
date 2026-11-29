@@ -58,6 +58,33 @@ class Hint_Path {
 	}
 
 	/**
+	 * Whether a meta key is the one a hint's key names.
+	 *
+	 * A `#` in the hint's key stands for a row number, so one hint reaches every
+	 * row of a list stored as separate meta keys: Advanced Custom Fields keeps a
+	 * repeater's third image at `slides_2_image`, addressed as `slides_#_image`.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @param string $hint_key Meta key part of a hint, as split() returns it.
+	 * @param string $meta_key Meta key on a post.
+	 * @return bool
+	 */
+	public static function matches( string $hint_key, string $meta_key ): bool {
+		if ( false === strpos( $hint_key, self::INDEXED ) ) {
+			return $hint_key === $meta_key;
+		}
+
+		static $patterns = array();
+
+		if ( ! isset( $patterns[ $hint_key ] ) ) {
+			$patterns[ $hint_key ] = '/^' . str_replace( '\\' . self::INDEXED, '\d+', preg_quote( $hint_key, '/' ) ) . '$/';
+		}
+
+		return 1 === preg_match( $patterns[ $hint_key ], $meta_key );
+	}
+
+	/**
 	 * Rewrite the keys of a map, preserving order and each key's value.
 	 *
 	 * A key is a scalar, so the callback receives it alone. Two source keys can

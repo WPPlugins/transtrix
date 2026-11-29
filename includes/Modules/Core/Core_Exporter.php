@@ -10,6 +10,7 @@ namespace Transtrix\Modules\Core;
 use Transtrix\Contracts\Exporter;
 use Transtrix\Contracts\Module;
 use Transtrix\Package\Package_Writer;
+use Transtrix\Plugin;
 use Transtrix\Reference\Hint_Path;
 use Transtrix\Reference\Reference_Hint;
 use Transtrix\Result\Report;
@@ -45,6 +46,13 @@ class Core_Exporter implements Exporter {
 	private $reported_at = 0.0;
 
 	/**
+	 * The module's hints plus other active modules' global hints.
+	 *
+	 * @var array<string,string>
+	 */
+	private $hints = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 0.1.0
@@ -59,6 +67,7 @@ class Core_Exporter implements Exporter {
 	 * Write the job's objects to a package file.
 	 *
 	 * @since 0.1.0
+	 * @since 0.4.0 Applies and carries other modules' global hints.
 	 *
 	 * @param Job    $job  The export job.
 	 * @param string $path Destination zip path.
@@ -68,6 +77,10 @@ class Core_Exporter implements Exporter {
 		$this->module->before_export( $job );
 
 		$writer = new Package_Writer( $job, $this->module->excluded_meta_keys() );
+		$global = Plugin::instance()->modules()->global_reference_hints();
+
+		$this->hints = $this->module->reference_hints() + $global;
+		$writer->set_hints( $global );
 
 		$post_ids = array_map( 'intval', $job->object_ids() );
 		$post_ids = array_merge( $post_ids, $this->dependent_ids( $post_ids ) );
@@ -182,10 +195,12 @@ class Core_Exporter implements Exporter {
 	 *
 	 * Driven by the module's post hints, so the exporter never learns what a
 	 * package is (invariant A1). One level deep: a dependent that references
-	 * another dependent is not followed.
+	 * another dependent is not followed. Children are followed all the way
+	 * down: an ACF repeater's sub-fields are children of the repeater field.
 	 *
 	 * @since 0.1.0
 	 * @since 0.3.0 Reads `<id>_<number>` under a suffixed hint.
+	 * @since 0.4.0 Matches `#` hint keys, and follows children of children.
 	 *
 	 * @param int[] $post_ids Selected post ids.
 	 * @return int[]
@@ -199,7 +214,7 @@ class Core_Exporter implements Exporter {
 
 		$ids = array();
 
-		foreach ( $this->module->reference_hints() as $hint_key => $notation ) {
+		foreach ( $this->hints as $hint_key => $notation ) {
 			$hint = Reference_Hint::from( (string) $notation );
 
 			if ( ! $hint instanceof Reference_Hint || Reference_Hint::TYPE_POST !== $hint->type() ) {
@@ -209,13 +224,16 @@ class Core_Exporter implements Exporter {
 			$parsed = Hint_Path::split( (string) $hint_key );
 
 			foreach ( $post_ids as $post_id ) {
-				foreach ( get_post_meta( (int) $post_id, $parsed['key'], false ) as $value ) {
+				foreach ( $this->meta_values( (int) $post_id, $parsed['key'] ) as $value ) {
 					$ids = array_merge( $ids, Hint_Path::collect_at( $value, $parsed['segments'], $hint->is_suffixed() ) );
 				}
 			}
 		}
 
-		$ids = array_merge( $ids, $this->child_ids( $post_ids ) );
+		for ( $parents = $post_ids; array() !== $parents; ) {
+			$parents = array_values( array_diff( $this->child_ids( $parents ), $ids, $post_ids ) );
+			$ids     = array_merge( $ids, $parents );
+		}
 
 		return array_values(
 			array_filter(
@@ -267,6 +285,7 @@ class Core_Exporter implements Exporter {
 		 * without this it never leaves the site and the id means nothing on arrival.
 		 *
 		 * @since 0.1.0
+		 * @since 0.4.0 Matches `#` hint keys.
 		 *
 		 * @param int $post_id Post id.
 		 * @return int[]
@@ -274,7 +293,7 @@ class Core_Exporter implements Exporter {
 	private function term_ids( int $post_id ): array {
 		$ids = array();
 
-		foreach ( $this->module->reference_hints() as $hint_key => $notation ) {
+		foreach ( $this->hints as $hint_key => $notation ) {
 			$hint = Reference_Hint::from( (string) $notation );
 
 			if ( ! $hint instanceof Reference_Hint || Reference_Hint::TYPE_TERM !== $hint->type() ) {
@@ -284,7 +303,7 @@ class Core_Exporter implements Exporter {
 			$parsed   = Hint_Path::split( (string) $hint_key );
 			$taxonomy = $hint->taxonomy();
 
-			foreach ( get_post_meta( $post_id, $parsed['key'], false ) as $value ) {
+			foreach ( $this->meta_values( $post_id, $parsed['key'] ) as $value ) {
 				foreach ( Hint_Path::collect_at( $value, $parsed['segments'] ) as $id ) {
 					$term = $id > 0 ? get_term( (int) $id ) : null;
 
@@ -307,6 +326,32 @@ class Core_Exporter implements Exporter {
 		}
 
 		return array_values( array_unique( $ids ) );
+	}
+
+	/**
+	 * Every value of the post's meta keys a hint's key names.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @param int    $post_id  Post id.
+	 * @param string $hint_key Meta key part of a hint; `#` matches a row number.
+	 * @return array<int,mixed>
+	 */
+	private function meta_values( int $post_id, string $hint_key ): array {
+		if ( false === strpos( $hint_key, Hint_Path::INDEXED ) ) {
+			return get_post_meta( $post_id, $hint_key, false );
+		}
+
+		$values = array();
+
+		// Bulk mode returns raw strings; unserialize each, as get_post_meta() would.
+		foreach ( get_post_meta( $post_id ) as $key => $raw ) {
+			if ( Hint_Path::matches( $hint_key, (string) $key ) ) {
+				$values = array_merge( $values, array_map( 'maybe_unserialize', (array) $raw ) );
+			}
+		}
+
+		return $values;
 	}
 
 	/**
@@ -341,6 +386,7 @@ class Core_Exporter implements Exporter {
 	 *
 	 * @since 0.1.0
 	 * @since 0.3.0 Follows attachment URL hints too.
+	 * @since 0.4.0 Matches `#` hint keys.
 	 *
 	 * @param int $post_id Post id.
 	 * @return int[]
@@ -348,7 +394,7 @@ class Core_Exporter implements Exporter {
 	private function media_ids( int $post_id ): array {
 		$ids = array();
 
-		foreach ( $this->module->reference_hints() as $hint_key => $notation ) {
+		foreach ( $this->hints as $hint_key => $notation ) {
 			$hint = Reference_Hint::from( (string) $notation );
 
 			if ( ! $hint instanceof Reference_Hint || ! in_array( $hint->type(), array( Reference_Hint::TYPE_ATTACHMENT, Reference_Hint::TYPE_ATTACHMENT_URL ), true ) ) {
@@ -359,7 +405,7 @@ class Core_Exporter implements Exporter {
 			// that path are collected — not every number in the array.
 			$parsed = Hint_Path::split( (string) $hint_key );
 
-			foreach ( get_post_meta( $post_id, $parsed['key'], false ) as $value ) {
+			foreach ( $this->meta_values( $post_id, $parsed['key'] ) as $value ) {
 				$ids = array_merge( $ids, Reference_Hint::TYPE_ATTACHMENT_URL === $hint->type() ? $this->url_ids( $value, $parsed['segments'] ) : Hint_Path::collect_at( $value, $parsed['segments'] ) );
 			}
 		}

@@ -81,6 +81,13 @@ class Package_Writer {
 	private $payload = array();
 
 	/**
+	 * Reference hints from other modules that applied to this export.
+	 *
+	 * @var array<string,string>
+	 */
+	private $hints = array();
+
+	/**
 	 * Meta keys that must not be written, as a lookup.
 	 *
 	 * @var array<string,int>
@@ -140,6 +147,21 @@ class Package_Writer {
 	 */
 	public function set_payload( array $payload ): void {
 		$this->payload = $payload;
+	}
+
+	/**
+	 * Carry the hints of plugins whose meta rides on these posts.
+	 *
+	 * The importing site needs them to remap that meta whether or not it has
+	 * the plugin's field definitions yet.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @param array<string,string> $hints Hint key => notation.
+	 * @return void
+	 */
+	public function set_hints( array $hints ): void {
+		$this->hints = $hints;
 	}
 
 	/**
@@ -278,6 +300,7 @@ class Package_Writer {
 	 * Write the zip to disk.
 	 *
 	 * @since 0.1.0
+	 * @since 0.4.0 Records the carried hints in the manifest.
 	 *
 	 * @param string $path Destination file path.
 	 * @return Report|WP_Error The collection report, or an error when the zip could not be written.
@@ -310,6 +333,7 @@ class Package_Writer {
 					'posts' => count( $this->posts ),
 					'media' => count( $media_records ),
 				),
+				'hints'     => (object) $this->hints,
 			)
 		);
 		$manifest->add_checksum( 'content/posts.json', $posts_json );

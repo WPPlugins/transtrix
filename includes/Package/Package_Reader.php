@@ -340,6 +340,21 @@ class Package_Reader {
 	}
 
 	/**
+	 * Hints from other modules the source site applied, hint key => notation.
+	 *
+	 * Only well-formed string pairs: the package is untrusted input.
+	 *
+	 * @since 0.4.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function hints(): array {
+		$hints = null === $this->manifest ? array() : $this->manifest->get( 'hints', array() );
+
+		return is_array( $hints ) ? array_filter( $hints, 'is_string' ) : array();
+	}
+
+	/**
 	 * The module's own payload. Empty for packages written before it existed.
 	 *
 	 * @since 0.1.0
