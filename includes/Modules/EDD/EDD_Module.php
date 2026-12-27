@@ -12,6 +12,7 @@ use Transtrix\Import\Restore_Point;
 use Transtrix\Reference\Id_Map;
 use Transtrix\Result\Report;
 use Transtrix\Runner\Job;
+use Transtrix\Runner\Object_Query;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -434,15 +435,30 @@ class EDD_Module extends Module {
 	}
 
 	/**
+	 * Readable names for types this module owns, for when its plugin is inactive.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function type_names(): array {
+		return array(
+			'download'          => __( 'Downloads', 'transtrix' ),
+			'download_category' => __( 'Download categories', 'transtrix' ),
+			'download_tag'      => __( 'Download tags', 'transtrix' ),
+		);
+	}
+
+	/**
 	 * Counts for the module card.
 	 *
 	 * @since 0.3.0
+	 * @since 1.0.0 Counts every status export includes.
 	 *
 	 * @return array<string,int>
 	 */
 	public function counts(): array {
-		$per_status = wp_count_posts( 'download' );
-		$counts     = array( 'download' => isset( $per_status->publish ) ? (int) $per_status->publish : 0 );
+		$counts = array( 'download' => Object_Query::count( 'download' ) );
 
 		foreach ( $this->taxonomies() as $taxonomy ) {
 			if ( ! taxonomy_exists( $taxonomy ) ) {

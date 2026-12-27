@@ -4,10 +4,12 @@ import theme from '../styles/theme';
 import { Aside, Button, Card, Icon, Section, Split } from '../components';
 import { ModeBar } from '../features/export';
 import { JobFile, JobModal } from '../features/jobs';
+import { SendModal } from '../features/send';
 import { LayerRow } from '../features/whole-site';
 import { useEstimate } from '../hooks/useEstimate';
 import { useStartFullExport } from '../hooks/useFullExport';
 import { useSteppedJob } from '../hooks/useSteppedJob';
+import { useSettings } from '../hooks/useSettings';
 import { downloadUrl } from '../api/packages';
 import { __, sprintf } from '@wordpress/i18n';
 import { formatBytes, SECTIONS } from '../helpers';
@@ -25,6 +27,10 @@ const WholeSitePage = () => {
 	const [ modal, setModal ] = useState( null );
 	const [ finished, setFinished ] = useState( null );
 	const [ failure, setFailure ] = useState( null );
+	const [ sending, setSending ] = useState( false );
+	const { data: settings } = useSettings();
+	// Settings decide which of the two buttons leads; both are always offered.
+	const sendFirst = 'file' !== settings?.send_default;
 
 	// Sizes exist only once someone has asked for them.
 	const sizes = useMemo( () => {
@@ -76,6 +82,15 @@ const WholeSitePage = () => {
 	const sections = SECTIONS.filter( ( section ) =>
 		picked.includes( section.id )
 	);
+
+	// The same build the package button runs, handed to the send modal.
+	const buildForSend = async () => {
+		const job = await start.mutateAsync( { layers: picked } );
+
+		await run( job.id );
+
+		return job.package_id;
+	};
 
 	return (
 		<>
@@ -180,6 +195,31 @@ const WholeSitePage = () => {
 					onClose={ () => setModal( null ) }
 				/>
 			) }
+			{ sending && (
+				<SendModal
+					kind="full-site"
+					what={ __( 'the entire site', 'transtrix' ) }
+					sendLabel={ __( 'Send entire site', 'transtrix' ) }
+					logo="wordpress"
+					rows={ sections.map( ( section ) => ( {
+						key: section.id,
+						label: section.label,
+						tag:
+							undefined === sizes[ section.id ]
+								? ''
+								: formatBytes( sizes[ section.id ] ),
+					} ) ) }
+					bytes={ measured ? estimated : 0 }
+					build={ buildForSend }
+					buildProgress={ siteExportProgress( sections, progress ) }
+					arrivesAs={ __(
+						// translators: %s: host name of the other site.
+						'The entire site is on %s and nothing there has changed yet. Log in there, open Transtrix, then Import, and choose Replace this site.',
+						'transtrix'
+					) }
+					onClose={ () => setSending( false ) }
+				/>
+			) }
 			<ModeBar active="/whole-site" />
 
 			<Split>
@@ -260,28 +300,35 @@ const WholeSitePage = () => {
 							</p>
 						</Ready>
 					) }
-					<Card>
+					<SendCard>
 						<h3>
 							{ measured
 								? __( 'Estimated size', 'transtrix' )
-								: __( 'Package', 'transtrix' ) }
+								: __( 'Send it', 'transtrix' ) }
 						</h3>
 						{ !! measured && (
 							<Estimate>{ formatBytes( estimated ) }</Estimate>
 						) }
 						<p>
-							{ measured
-								? __(
-										'One .zip, restorable from the Import tab.',
-										'transtrix'
-								  )
-								: __(
-										'One .zip, restorable from the Import tab. The exact size is reported when it is built.',
-										'transtrix'
-								  ) }
+							{ __(
+								'Straight to another site, or as one .zip you download. The exact size is reported when it is built.',
+								'transtrix'
+							) }
 						</p>
 						<BuildButton
-							variant="primary"
+							variant={ sendFirst ? 'primary' : 'secondary' }
+							size="lg"
+							style={ { order: sendFirst ? 0 : 1 } }
+							disabled={
+								! picked.length || running || start.isPending
+							}
+							onClick={ () => setSending( true ) }
+						>
+							<Icon name="transfer" size={ 16 } />
+							{ __( 'Send to another site', 'transtrix' ) }
+						</BuildButton>
+						<BuildButton
+							variant={ sendFirst ? 'secondary' : 'primary' }
 							size="lg"
 							disabled={
 								! picked.length || running || start.isPending
@@ -291,7 +338,7 @@ const WholeSitePage = () => {
 							<Icon name="download" size={ 16 } />
 							{ __( 'Build package', 'transtrix' ) }
 						</BuildButton>
-						<p>
+						<p style={ { order: 2 } }>
 							{ __(
 								'Nothing on this site is modified.',
 								'transtrix'
@@ -299,6 +346,7 @@ const WholeSitePage = () => {
 						</p>
 						<Remeasure
 							type="button"
+							style={ { order: 2 } }
 							onClick={ () => estimate.mutate( true ) }
 							disabled={ estimate.isPending || running }
 						>
@@ -306,7 +354,7 @@ const WholeSitePage = () => {
 								? __( 'Measuring…', 'transtrix' )
 								: __( 'Estimate size first', 'transtrix' ) }
 						</Remeasure>
-					</Card>
+					</SendCard>
 
 					<Card>
 						<h3>{ __( 'What this mode is for', 'transtrix' ) }</h3>
@@ -346,6 +394,7 @@ const Estimate = styled.p`
 `;
 
 const Remeasure = styled.button`
+	align-self: flex-start;
 	margin-top: ${ theme.space.s2 };
 	padding: 0;
 	border: 0;
@@ -387,9 +436,26 @@ const Ready = styled( Card )`
 	}
 `;
 
+// A column, so the setting can swap which button comes first without
+// re-ordering the markup a screen reader walks.
+const SendCard = styled( Card )`
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+
+	> p {
+		margin: 0;
+	}
+
+	> p + button,
+	> p:last-of-type {
+		margin-top: ${ theme.space.s3 };
+	}
+`;
+
 const BuildButton = styled( Button )`
 	width: 100%;
-	margin-top: ${ theme.space.s3 };
+	margin-top: ${ theme.space.s2 };
 `;
 
 export default WholeSitePage;

@@ -24,7 +24,7 @@ const fallbackMessage = ( status ) => {
 
 	if ( 413 === status ) {
 		return __(
-			'That file is larger than this server accepts.',
+			'This server’s upload limit is lower than this file needs. Ask your host to raise it, then try again.',
 			'transtrix'
 		);
 	}
@@ -69,7 +69,8 @@ const buildUrl = ( path, query ) => {
 	);
 	const qs = new URLSearchParams( usable ).toString();
 
-	return qs ? `${ base }?${ qs }` : base;
+	// Plain permalinks put the route in ?rest_route=, so the base may already have a query.
+	return qs ? `${ base }${ base.includes( '?' ) ? '&' : '?' }${ qs }` : base;
 };
 
 const parse = async ( response ) => {
@@ -88,7 +89,7 @@ const parse = async ( response ) => {
 
 export const request = async (
 	path,
-	{ method = 'GET', body, query, formData, keepalive } = {}
+	{ method = 'GET', body, query, formData, keepalive, timeout } = {}
 ) => {
 	const headers = { 'X-WP-Nonce': config.restNonce };
 
@@ -96,17 +97,35 @@ export const request = async (
 		headers[ 'Content-Type' ] = 'application/json';
 	}
 
-	const response = await fetch( buildUrl( path, query ), {
-		method,
-		headers,
-		body:
-			formData ||
-			( body !== undefined ? JSON.stringify( body ) : undefined ),
-		credentials: 'same-origin',
-		keepalive,
-	} );
+	const controller = timeout ? new AbortController() : null;
+	const timer = controller
+		? setTimeout( () => controller.abort(), timeout )
+		: null;
+	let response;
+	let payload;
 
-	const payload = await parse( response );
+	try {
+		response = await fetch( buildUrl( path, query ), {
+			method,
+			headers,
+			body:
+				formData ||
+				( body !== undefined ? JSON.stringify( body ) : undefined ),
+			credentials: 'same-origin',
+			keepalive,
+			signal: controller ? controller.signal : undefined,
+		} );
+
+		payload = await parse( response );
+	} catch ( error ) {
+		if ( controller && controller.signal.aborted ) {
+			throw new ApiError( fallbackMessage( 0 ), 0, null );
+		}
+
+		throw error;
+	} finally {
+		clearTimeout( timer );
+	}
 
 	if ( ! response.ok ) {
 		// A PHP fatal comes back as WordPress's critical-error page in HTML,

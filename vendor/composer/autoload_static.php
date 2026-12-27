@@ -4,8 +4,12 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870
+class ComposerStaticInitfa388573128c8788960ea870754f9162
 {
+    public static $files = array (
+        '8d50dc88e56bace65e1e72f6017983ed' => __DIR__ . '/..' . '/freemius/wordpress-sdk/start.php',
+    );
+
     public static $prefixLengthsPsr4 = array (
         'T' =>
         array (
@@ -23,6 +27,7 @@ class ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
         'Transtrix\\Admin\\Admin_Page' => __DIR__ . '/../..' . '/includes/Admin/Admin_Page.php',
+        'Transtrix\\Admin\\Deactivation_Form' => __DIR__ . '/../..' . '/includes/Admin/Deactivation_Form.php',
         'Transtrix\\Cli\\Cli_Command' => __DIR__ . '/../..' . '/includes/Cli/Cli_Command.php',
         'Transtrix\\Contracts\\Exporter' => __DIR__ . '/../..' . '/includes/Contracts/Exporter.php',
         'Transtrix\\Contracts\\Importer' => __DIR__ . '/../..' . '/includes/Contracts/Importer.php',
@@ -42,6 +47,7 @@ class ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870
         'Transtrix\\Import\\Conflict_Resolver' => __DIR__ . '/../..' . '/includes/Import/Conflict_Resolver.php',
         'Transtrix\\Import\\Import_Task' => __DIR__ . '/../..' . '/includes/Import/Import_Task.php',
         'Transtrix\\Import\\Restore_Point' => __DIR__ . '/../..' . '/includes/Import/Restore_Point.php',
+        'Transtrix\\Import\\Term_List' => __DIR__ . '/../..' . '/includes/Import/Term_List.php',
         'Transtrix\\Import\\Three_Pass_Importer' => __DIR__ . '/../..' . '/includes/Import/Three_Pass_Importer.php',
         'Transtrix\\Media\\Media_Collector' => __DIR__ . '/../..' . '/includes/Media/Media_Collector.php',
         'Transtrix\\Media\\Media_Importer' => __DIR__ . '/../..' . '/includes/Media/Media_Importer.php',
@@ -82,6 +88,8 @@ class ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870
         'Transtrix\\Rest\\Controllers\\Jobs' => __DIR__ . '/../..' . '/includes/Rest/Controllers/Jobs.php',
         'Transtrix\\Rest\\Controllers\\Modules' => __DIR__ . '/../..' . '/includes/Rest/Controllers/Modules.php',
         'Transtrix\\Rest\\Controllers\\Objects' => __DIR__ . '/../..' . '/includes/Rest/Controllers/Objects.php',
+        'Transtrix\\Rest\\Controllers\\Receive' => __DIR__ . '/../..' . '/includes/Rest/Controllers/Receive.php',
+        'Transtrix\\Rest\\Controllers\\Send' => __DIR__ . '/../..' . '/includes/Rest/Controllers/Send.php',
         'Transtrix\\Rest\\Controllers\\Settings' => __DIR__ . '/../..' . '/includes/Rest/Controllers/Settings.php',
         'Transtrix\\Rest\\Upload_Validator' => __DIR__ . '/../..' . '/includes/Rest/Upload_Validator.php',
         'Transtrix\\Result\\Dry_Run_Result' => __DIR__ . '/../..' . '/includes/Result/Dry_Run_Result.php',
@@ -95,16 +103,23 @@ class ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870
         'Transtrix\\Runner\\Step_Loop' => __DIR__ . '/../..' . '/includes/Runner/Step_Loop.php',
         'Transtrix\\Runner\\Step_State' => __DIR__ . '/../..' . '/includes/Runner/Step_State.php',
         'Transtrix\\Settings' => __DIR__ . '/../..' . '/includes/Settings.php',
+        'Transtrix\\Transport\\Auto_Import' => __DIR__ . '/../..' . '/includes/Transport/Auto_Import.php',
+        'Transtrix\\Transport\\Connection_Checks' => __DIR__ . '/../..' . '/includes/Transport/Connection_Checks.php',
+        'Transtrix\\Transport\\Connection_Key' => __DIR__ . '/../..' . '/includes/Transport/Connection_Key.php',
         'Transtrix\\Transport\\Destination' => __DIR__ . '/../..' . '/includes/Transport/Destination.php',
         'Transtrix\\Transport\\File_Destination' => __DIR__ . '/../..' . '/includes/Transport/File_Destination.php',
+        'Transtrix\\Transport\\Inbox' => __DIR__ . '/../..' . '/includes/Transport/Inbox.php',
+        'Transtrix\\Transport\\Remote_Site' => __DIR__ . '/../..' . '/includes/Transport/Remote_Site.php',
+        'Transtrix\\Transport\\Request_Signer' => __DIR__ . '/../..' . '/includes/Transport/Request_Signer.php',
+        'Transtrix\\Transport\\Send_Task' => __DIR__ . '/../..' . '/includes/Transport/Send_Task.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit148026a9fd1f3fc19d13e3b0474c8870::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitfa388573128c8788960ea870754f9162::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitfa388573128c8788960ea870754f9162::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitfa388573128c8788960ea870754f9162::$classMap;
 
         }, null, ClassLoader::class);
     }

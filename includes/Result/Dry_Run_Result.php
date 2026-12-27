@@ -53,6 +53,13 @@ class Dry_Run_Result {
 	private $skippable = array();
 
 	/**
+	 * Media files this site would refuse, by file name.
+	 *
+	 * @var string[]
+	 */
+	private $refused = array();
+
+	/**
 	 * Record a reason the import must not run.
 	 *
 	 * @since 0.1.0
@@ -163,5 +170,28 @@ class Dry_Run_Result {
 	 */
 	public function unresolved(): array {
 		return $this->unresolved;
+	}
+
+	/**
+	 * Record a media file this site does not allow.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $file File name.
+	 * @return void
+	 */
+	public function add_refused( string $file ): void {
+		$this->refused[] = $file;
+	}
+
+	/**
+	 * Media files this site would leave out, by file name.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string[]
+	 */
+	public function refused(): array {
+		return $this->refused;
 	}
 }

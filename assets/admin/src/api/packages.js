@@ -4,11 +4,16 @@ import { request, config_ } from './client';
 export const startExport = ( body ) =>
 	request( '/export', { method: 'POST', body } );
 
-export const downloadUrl = ( packageId ) =>
-	`${ config_.restUrl.replace(
+export const downloadUrl = ( packageId ) => {
+	const base = `${ config_.restUrl.replace(
 		/\/$/,
 		''
-	) }/export/${ packageId }/download?_wpnonce=${ config_.restNonce }`;
+	) }/export/${ packageId }/download`;
+
+	return `${ base }${ base.includes( '?' ) ? '&' : '?' }_wpnonce=${
+		config_.restNonce
+	}`;
+};
 
 const MB = 1024 * 1024;
 
@@ -37,6 +42,9 @@ const uploadIdFor = ( file ) => {
 };
 /* eslint-enable no-bitwise */
 
+const MIN_CHUNK = 256 * 1024;
+const PIECE_TIMEOUT = 120000;
+
 const wait = ( ms ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
 
 /**
@@ -51,10 +59,10 @@ const wait = ( ms ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
  */
 export const uploadPackage = async ( file, onProgress = () => {} ) => {
 	const limit = Number( config_.maxUpload || 2 * MB );
-	// Under PHP's limit, less room for the form fields. The 32 MB ceiling is
-	// for what PHP cannot see: proxies like Cloudflare (100 MB body cap) and
-	// their timeouts drop large requests long before PHP's limit.
-	const size = Math.max( MB, Math.min( limit - MB, 32 * MB ) );
+	const maxChunk = Number( config_.maxChunk || 8 * MB );
+	// Under PHP's limit, less room for the form fields, and never above the
+	// server's chunk cap: a proxy can refuse bodies PHP would accept.
+	let size = Math.max( MB, Math.min( limit - MB, maxChunk ) );
 	const uploadId = uploadIdFor( file );
 
 	let offset = 0;
@@ -73,6 +81,7 @@ export const uploadPackage = async ( file, onProgress = () => {} ) => {
 			const result = await request( '/import/upload-chunk', {
 				method: 'POST',
 				formData,
+				timeout: PIECE_TIMEOUT,
 			} );
 
 			failures = 0;
@@ -98,12 +107,24 @@ export const uploadPackage = async ( file, onProgress = () => {} ) => {
 				continue;
 			}
 
+			// A proxy in front of the site refused the body: send a smaller
+			// piece from the same offset. This is not a failed attempt.
+			if ( 413 === error.status && size > MIN_CHUNK ) {
+				size = Math.max( MIN_CHUNK, Math.floor( size / 2 ) );
+				continue;
+			}
+
 			// No status means the request never got an answer; 5xx is a
 			// server hiccup. Both are worth another go. Anything else is final.
 			const transient = ! error.status || error.status >= 500;
 
 			if ( ! transient || ++failures > 5 ) {
 				throw error;
+			}
+
+			// A stalled piece is often one the proxy is choking on.
+			if ( ! error.status ) {
+				size = Math.max( MIN_CHUNK, Math.floor( size / 2 ) );
 			}
 
 			await wait( 1000 * 2 ** failures );

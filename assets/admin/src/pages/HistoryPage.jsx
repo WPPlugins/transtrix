@@ -24,6 +24,7 @@ import { RestorePanel } from '../features/whole-site';
 import theme from '../styles/theme';
 import { useHistory } from '../hooks/useHistory';
 import { useModules } from '../hooks/useModules';
+import ReasonList from '../components/ReasonList';
 import SourceLogo from '../components/SourceLogo';
 import { downloadUrl } from '../api/packages';
 import {
@@ -105,7 +106,14 @@ const TYPE_LABELS = {
 const TYPE_ICONS = { export: 'upload', import: 'download', upload: 'archive' };
 
 const HistoryPage = () => {
-	const { data: jobs = [], isLoading } = useHistory( 20 );
+	const {
+		data: jobs = [],
+		isLoading,
+		isError,
+		error,
+		refetch,
+		isFetching,
+	} = useHistory( 20 );
 	const [ showIntro, setShowIntro ] = useState( true );
 	const [ search, setSearch ] = useState( '' );
 	const [ type, setType ] = useState( 'all' );
@@ -218,6 +226,25 @@ const HistoryPage = () => {
 				: new Set( selectable.map( ( row ) => row.id ) )
 		);
 
+	// A failed load is not an empty History: say so, or it reads as "nothing ran".
+	if ( isError && ! jobs.length ) {
+		return (
+			<Notice tone="danger">
+				<p>
+					{ error?.message ||
+						__( 'History could not be loaded.', 'transtrix' ) }
+				</p>
+				<ButtonRow>
+					<Button onClick={ () => refetch() } disabled={ isFetching }>
+						{ isFetching
+							? __( 'Loading…', 'transtrix' )
+							: __( 'Try again', 'transtrix' ) }
+					</Button>
+				</ButtonRow>
+			</Notice>
+		);
+	}
+
 	if ( ! isLoading && ! jobs.length ) {
 		return (
 			<EmptyState
@@ -284,6 +311,30 @@ const HistoryPage = () => {
 							<b>{ sourceLabel( row.module_id ) }</b>
 							{ row.package_name && (
 								<small>{ row.package_name }</small>
+							) }
+							{ row.sent_to && (
+								<small>
+									{ 'complete' === row.status
+										? sprintf(
+												/* translators: %s: host name of the other site. */
+												__( 'Sent to %s', 'transtrix' ),
+												row.sent_to
+										  )
+										: sprintf(
+												/* translators: %s: host name of the other site. */
+												__( 'Send to %s', 'transtrix' ),
+												row.sent_to
+										  ) }
+								</small>
+							) }
+							{ row.received_from && (
+								<small>
+									{ sprintf(
+										/* translators: %s: host name of the other site. */
+										__( 'Received from %s', 'transtrix' ),
+										row.received_from
+									) }
+								</small>
 							) }
 						</span>
 					</Source>
@@ -867,7 +918,26 @@ const HistoryPage = () => {
 					) }
 
 					{ !! shown.failures?.length && (
-						<FailureList failures={ shown.failures } />
+						<ReasonList
+							tone="danger"
+							title={ sprintf(
+								// translators: %d: number of items left out.
+								__( 'Left out (%d)', 'transtrix' ),
+								shown.failures.length
+							) }
+							items={ shown.failures }
+						/>
+					) }
+
+					{ !! shown.warnings?.length && (
+						<ReasonList
+							title={ sprintf(
+								// translators: %d: number of warnings.
+								__( 'Warnings (%d)', 'transtrix' ),
+								shown.warnings.length
+							) }
+							items={ shown.warnings }
+						/>
 					) }
 				</Modal>
 			) }
@@ -883,54 +953,6 @@ const HistoryPage = () => {
 				/>
 			) }
 		</>
-	);
-};
-
-const FAILURE_PREVIEW = 5;
-
-/**
- * Left-out items, showing the first few until expanded.
- * @param {Object} root0
- * @param {Array}  root0.failures
- */
-const FailureList = ( { failures } ) => {
-	const [ expanded, setExpanded ] = useState( false );
-	const visible = expanded ? failures : failures.slice( 0, FAILURE_PREVIEW );
-
-	return (
-		<Failures>
-			<h3>
-				<Icon name="warning" size={ 16 } />
-				{ sprintf(
-					// translators: %d: number of items left out.
-					__( 'Left out (%d)', 'transtrix' ),
-					failures.length
-				) }
-			</h3>
-			<ul>
-				{ visible.map( ( failure, index ) => (
-					<li key={ `${ failure.item }-${ index }` }>
-						<span>{ failure.reason }</span>
-						<code>{ failure.item }</code>
-					</li>
-				) ) }
-			</ul>
-			{ failures.length > FAILURE_PREVIEW && (
-				<MoreToggle
-					type="button"
-					aria-expanded={ expanded }
-					onClick={ () => setExpanded( ! expanded ) }
-				>
-					{ expanded
-						? __( 'Show fewer', 'transtrix' )
-						: sprintf(
-								// translators: %d: total number of items left out.
-								__( 'Show all %d', 'transtrix' ),
-								failures.length
-						  ) }
-				</MoreToggle>
-			) }
-		</Failures>
 	);
 };
 
@@ -956,75 +978,6 @@ const Content = styled.span`
 	align-items: center;
 	gap: ${ theme.space.s2 };
 	font-weight: 600;
-`;
-
-const Failures = styled.section`
-	margin-top: ${ theme.space.s4 };
-	border: 1px solid ${ theme.colors.border };
-	border-radius: ${ theme.radius };
-	overflow: hidden;
-
-	h3 {
-		display: flex;
-		align-items: center;
-		gap: ${ theme.space.s2 };
-		margin: 0;
-		padding: ${ theme.space.s2 } ${ theme.space.s3 };
-		font-size: 13px;
-		color: ${ theme.status.danger.fg };
-		background: ${ theme.status.danger.wash };
-	}
-
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		margin: 0;
-		padding: ${ theme.space.s2 } ${ theme.space.s3 };
-		font-size: 13px;
-		color: ${ theme.colors.fg };
-	}
-
-	li + li {
-		border-top: 1px solid ${ theme.colors.border };
-	}
-
-	code {
-		font-family: ${ theme.font.mono };
-		font-size: 12px;
-		color: ${ theme.colors.mutedFg };
-		background: none;
-		padding: 0;
-	}
-`;
-
-const MoreToggle = styled.button`
-	display: block;
-	width: 100%;
-	padding: ${ theme.space.s2 } ${ theme.space.s3 };
-	border: 0;
-	border-top: 1px solid ${ theme.colors.border };
-	background: transparent;
-	color: ${ theme.colors.accent };
-	font-size: 13px;
-	font-weight: 600;
-	text-align: left;
-	cursor: pointer;
-
-	&:hover {
-		background: ${ theme.colors.muted };
-	}
-
-	&:focus-visible {
-		outline: 2px solid ${ theme.colors.accent };
-		outline-offset: -2px;
-	}
 `;
 
 // Fixed slots (download, import, view, delete) so icons line up row to row

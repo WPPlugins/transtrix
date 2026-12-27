@@ -1,16 +1,18 @@
 import DataTable, { CellTitle } from '../../components/DataTable';
 import StatTile, { StatGrid } from '../../components/StatTile';
 import StatusPill from '../../components/StatusPill';
+import ReasonList from '../../components/ReasonList';
 import Section from '../../components/Section';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Deliberately not a green tick: what happened, including what did not work.
  * @param {Object} root0
  * @param {Object} root0.counts
  * @param {Array}  root0.failures
+ * @param {Array}  root0.warnings
  */
-const ReportSummary = ( { counts = {}, failures = [] } ) => (
+const ReportSummary = ( { counts = {}, failures = [], warnings = [] } ) => (
 	<>
 		<StatGrid>
 			<StatTile
@@ -81,6 +83,17 @@ const ReportSummary = ( { counts = {}, failures = [] } ) => (
 					] }
 				/>
 			</Section>
+		) }
+
+		{ !! warnings.length && (
+			<ReasonList
+				title={ sprintf(
+					// translators: %d: number of warnings.
+					__( 'Warnings (%d)', 'transtrix' ),
+					warnings.length
+				) }
+				items={ warnings }
+			/>
 		) }
 	</>
 );

@@ -90,15 +90,16 @@ class Estimator {
 	 * Free disk space where the archive is written, or 0 when unknown.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Checks the function exists; a disabled one is undefined on PHP 8.
 	 *
 	 * @param string $dir Directory.
 	 * @return int
 	 */
 	public static function free_space( string $dir ): int {
-		$free = @disk_free_space( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- failure is expected and handled through the return value.
+		$free = function_exists( 'disk_free_space' ) ? @disk_free_space( $dir ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- failure is expected and handled through the return value.
 
-		// False on a host where the call is disabled, which is common enough
-		// that treating it as "unknown" rather than "full" matters.
+		// A host can disable the call: undefined on PHP 8, false on failure.
+		// Treat both as "unknown" rather than "full".
 		return false === $free ? 0 : (int) $free;
 	}
 

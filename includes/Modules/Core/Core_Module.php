@@ -8,6 +8,7 @@
 namespace Transtrix\Modules\Core;
 
 use Transtrix\Contracts\Module;
+use Transtrix\Runner\Object_Query;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -118,6 +119,7 @@ class Core_Module extends Module {
 	 * Counts for the module card.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Counts every status export includes.
 	 *
 	 * @return array<string,int>
 	 */
@@ -125,12 +127,7 @@ class Core_Module extends Module {
 		$counts = array();
 
 		foreach ( $this->post_types() as $post_type ) {
-			$per_status = wp_count_posts( $post_type );
-
-			// Attachments are never 'publish' — they inherit their parent's status.
-			$status = 'attachment' === $post_type ? 'inherit' : 'publish';
-
-			$counts[ $post_type ] = isset( $per_status->$status ) ? (int) $per_status->$status : 0;
+			$counts[ $post_type ] = Object_Query::count( $post_type );
 		}
 
 		foreach ( $this->taxonomies() as $taxonomy ) {

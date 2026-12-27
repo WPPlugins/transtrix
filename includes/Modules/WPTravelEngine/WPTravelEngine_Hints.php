@@ -66,7 +66,7 @@ class WPTravelEngine_Hints {
 
 			// Coupons: the ids sit two levels down, next to coupon_value and
 			// coupon_limit_number, which must never be touched.
-			'wp_travel_engine_coupon_metas.restriction.restricted_trips' => 'post[]',
+			'wp_travel_engine_coupon_metas.restriction.restricted_trips' => 'post[]!',
 
 			// One meta key holding most of a trip's settings. Only these paths
 			// are references; everything else in there is content and numbers.

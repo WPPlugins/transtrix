@@ -343,7 +343,12 @@ class Full_Site_Exporter implements Steppable {
 		$schema = '';
 
 		if ( empty( $db['opened'] ) ) {
-			$schema       = Db_Dumper::schema( $table );
+			$schema = Db_Dumper::schema( $table );
+
+			if ( '' === $schema ) {
+				return Db_Dumper::unreadable( $table );
+			}
+
 			$db['opened'] = true;
 			$db['column'] = Db_Dumper::cursor_column( $table );
 			$db['after']  = '' === $db['column'] ? 0 : '';
@@ -357,13 +362,17 @@ class Full_Site_Exporter implements Steppable {
 		while ( ! $budget->spent() && $weight < Db_Dumper::PART_BYTES ) {
 			$chunk = Db_Dumper::chunk( $table, (string) $db['column'], $db['after'], (int) $db['limit'] );
 
+			if ( is_wp_error( $chunk ) ) {
+				return $chunk;
+			}
+
 			if ( 0 === $chunk['read'] ) {
 				$drained = true;
 				break;
 			}
 
 			foreach ( $chunk['rows'] as $row ) {
-				$rows[] = $row;
+				$rows[] = array_map( array( self::class, 'json_safe' ), $row );
 			}
 
 			$db['after'] = $chunk['after'];
@@ -385,8 +394,14 @@ class Full_Site_Exporter implements Steppable {
 				'rows'   => $rows,
 			);
 
+			$json = wp_json_encode( $payload );
+
+			if ( false === $json ) {
+				return Db_Dumper::unreadable( $table );
+			}
+
 			$name  = sprintf( 'db/part-%05d.json.gz', (int) $db['part'] );
-			$entry = $writer->add_string( $name, (string) gzencode( (string) wp_json_encode( $payload ), 6 ) );
+			$entry = $writer->add_string( $name, (string) gzencode( $json, 6 ) );
 
 			if ( is_wp_error( $entry ) ) {
 				return $entry;
@@ -408,6 +423,21 @@ class Full_Site_Exporter implements Steppable {
 		$cursor['done'] = self::db_done( $db ) + (int) $cursor['files']['bytes'];
 
 		return $cursor;
+	}
+
+	/**
+	 * A column value as JSON can hold it.
+	 *
+	 * JSON is text: bytes that are not UTF-8 (a binary id, a hash, an encrypted
+	 * field) would be altered on the way. Full_Site_Restorer turns these back.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $value Column value.
+	 * @return mixed
+	 */
+	private static function json_safe( $value ) {
+		return is_string( $value ) && 1 !== preg_match( '//u', $value ) ? array( 'base64' => base64_encode( $value ) ) : $value; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- the only form binary data can take in JSON.
 	}
 
 	/**

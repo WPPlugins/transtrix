@@ -10,6 +10,7 @@ namespace Transtrix\Fullsite;
 use Transtrix\Contracts\Steppable;
 use Transtrix\Import\Import_Task;
 use Transtrix\Runner\Job_Store;
+use Transtrix\Transport\Send_Task;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,6 +27,7 @@ class Tasks {
 	 *
 	 * @since 0.1.0
 	 * @since 0.2.0 Also returns stepped import jobs.
+	 * @since 1.0.0 Knows the send-package task.
 	 *
 	 * @param string $job_id Job id.
 	 * @return Steppable|null
@@ -41,6 +43,7 @@ class Tasks {
 			'full-site-export'  => Full_Site_Exporter::class,
 			'full-site-restore' => Full_Site_Restorer::class,
 			Import_Task::ID     => Import_Task::class,
+			Send_Task::ID       => Send_Task::class,
 		);
 
 		if ( ! isset( $tasks[ $record['task'] ] ) ) {

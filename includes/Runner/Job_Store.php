@@ -9,6 +9,7 @@ namespace Transtrix\Runner;
 
 use Transtrix\Contracts\Steppable;
 use Transtrix\Package\Package_Store;
+use Transtrix\Transport\Send_Task;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -69,6 +70,7 @@ class Job_Store {
 	 * Record or update a job.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 An import keeps the name, size and origin of the package it replaced.
 	 *
 	 * @param Job                 $job  The job.
 	 * @param array<string,mixed> $data Fields to merge in.
@@ -110,6 +112,18 @@ class Job_Store {
 
 		$is_new = ! isset( $records[ $job->id() ] );
 
+		// The file's name, size and origin are on the upload row this import is
+		// about to replace; History still shows them once the file is deleted.
+		if ( 'import' === $record['type'] ) {
+			$upload = self::upload_row( (string) $record['package_id'] );
+
+			foreach ( array( 'received_from', 'package_name', 'size' ) as $field ) {
+				if ( null !== $upload && empty( $record[ $field ] ) && ! empty( $upload[ $field ] ) ) {
+					$record[ $field ] = $upload[ $field ];
+				}
+			}
+		}
+
 		self::write_one( $record );
 
 		// An import takes over its upload's row, so one file is one row in History.
@@ -136,13 +150,15 @@ class Job_Store {
 	 * until the daily sweep, with no way for the user to see or remove it.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Accepts extra fields for the row.
 	 *
-	 * @param string              $package_id Package id.
-	 * @param string              $filename   Name the browser gave it.
-	 * @param array<string,mixed> $manifest   The package's manifest.
+	 * @param string               $package_id Package id.
+	 * @param string               $filename   Name the browser gave it.
+	 * @param array<string,mixed>  $manifest   The package's manifest.
+	 * @param array<string,scalar> $extra      More fields for the row, e.g. the site it came from.
 	 * @return void
 	 */
-	public static function record_upload( string $package_id, string $filename, array $manifest ): void {
+	public static function record_upload( string $package_id, string $filename, array $manifest, array $extra = array() ): void {
 		$full_site = 'full-site' === ( $manifest['kind'] ?? '' );
 		$module_id = $full_site ? 'full-site' : (string) ( $manifest['module_id'] ?? '' );
 		$fields    = array(
@@ -155,7 +171,7 @@ class Job_Store {
 			'size'         => self::package_size( $package_id ),
 			'failures'     => array(),
 			'finished_at'  => gmdate( 'c' ),
-		);
+		) + $extra;
 		$row       = self::upload_row( $package_id );
 
 		// The row the upload has been reporting progress on.
@@ -429,7 +445,10 @@ class Job_Store {
 			return false;
 		}
 
-		return self::silent_for( $record ) > self::STALL_SECONDS;
+		// A send that lost its connection waits for the user to resume it, and the other site keeps what arrived for a day.
+		$limit = Send_Task::ID === ( $record['task'] ?? '' ) && ! empty( $record['detail']['stalled'] ) ? DAY_IN_SECONDS : self::STALL_SECONDS;
+
+		return self::silent_for( $record ) > $limit;
 	}
 
 	/**
@@ -453,7 +472,7 @@ class Job_Store {
 		$live = array_filter(
 			$records,
 			static function ( $record ) {
-				return ! in_array( $record['status'], self::TERMINAL, true ) && ! self::is_stalled( $record );
+				return ! in_array( $record['status'], self::TERMINAL, true ) && self::silent_for( $record ) <= self::STALL_SECONDS;
 			}
 		);
 
@@ -469,9 +488,8 @@ class Job_Store {
 
 			$task = null === $task_for ? null : $task_for( (string) $id );
 
-			// Past the point of no return the staged work is the site itself.
 			// A cancelled run may still have a step in flight: leave it to finish.
-			if ( ! $live && $task instanceof Steppable && ! in_array( (string) ( $record['phase'] ?? '' ), $task->uncancellable_phases(), true ) && ( $stalled || Step_Lock::acquire( (string) $id ) ) ) {
+			if ( ! $live && $task instanceof Steppable && ( $stalled || Step_Lock::acquire( (string) $id ) ) ) {
 				Step_Loop::abandon( (string) $id, $task );
 			}
 

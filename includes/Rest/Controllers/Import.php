@@ -14,11 +14,11 @@ use Transtrix\Import\Restore_Point;
 use Transtrix\Package\Package_Reader;
 use Transtrix\Package\Package_Store;
 use Transtrix\Plugin;
-use Transtrix\Rest\Upload_Validator;
 use Transtrix\Runner\Job;
 use Transtrix\Runner\Job_Store;
 use Transtrix\Runner\Step_Loop;
 use Transtrix\Runner\Step_State;
+use Transtrix\Transport\Inbox;
 use Transtrix\Settings;
 use WP_REST_Request;
 
@@ -156,6 +156,7 @@ class Import extends Controller {
 	 * Accept a package file.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Stores through Transport\Inbox, shared with packages another site sends.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -174,7 +175,9 @@ class Import extends Controller {
 			return $this->error( 'transtrix_upload_missing', __( 'No package was received. Choose a .zip file and try again.', 'transtrix' ) );
 		}
 
-		return $this->accept( $tmp, (string) ( $file['name'] ?? '' ) );
+		$stored = Inbox::store( $tmp, (string) ( $file['name'] ?? '' ), '', $this->package_gate() );
+
+		return is_wp_error( $stored ) ? $stored : rest_ensure_response( $stored );
 	}
 
 	/**
@@ -187,189 +190,69 @@ class Import extends Controller {
 	 * written twice.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Stores through Transport\Inbox, shared with packages another site sends.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public function upload_chunk( WP_REST_Request $request ) {
-		$files = $request->get_file_params();
-		$chunk = isset( $files['chunk']['tmp_name'] ) ? (string) $files['chunk']['tmp_name'] : '';
-		$total = (int) $request['total'];
+		$files     = $request->get_file_params();
+		$chunk     = isset( $files['chunk']['tmp_name'] ) ? (string) $files['chunk']['tmp_name'] : '';
+		$upload_id = (string) $request['upload_id'];
+		$offset    = (int) $request['offset'];
+		$total     = (int) $request['total'];
+		$name      = (string) $request['name'];
 
 		if ( '' === $chunk || ! is_uploaded_file( $chunk ) ) {
 			return $this->error( 'transtrix_upload_missing', __( 'Part of the file did not arrive. Try again.', 'transtrix' ) );
 		}
 
-		if ( $total > Upload_Validator::MAX_BYTES ) {
-			return $this->error( 'transtrix_upload_too_large', __( 'The package is larger than this site accepts. Ask your host to raise the upload limit.', 'transtrix' ), 413 );
+		$refused = Inbox::refuse( $offset, $total, $name );
+
+		if ( null !== $refused ) {
+			return $refused;
 		}
 
-		$owner_key = 'transtrix_upload_' . (string) $request['upload_id'];
+		$owner_key = 'transtrix_upload_' . $upload_id;
 		$user_id   = get_current_user_id();
+		$owner     = get_transient( $owner_key );
 
-		if ( 0 === (int) $request['offset'] ) {
-			if ( '.zip' !== strtolower( substr( (string) $request['name'], -4 ) ) ) {
-				return $this->error( 'transtrix_upload_not_zip', __( 'Choose a .zip file and try again.', 'transtrix' ) );
-			}
-
-			$owner = get_transient( $owner_key );
-
+		if ( 0 === $offset ) {
 			// With no owner on record, an id that is already stored belongs to
 			// someone else's upload or export: only an administrator may take it.
-			if ( false === $owner ? Package_Store::exists( (string) $request['upload_id'] ) && ! $this->can_access_full_site() : (int) $owner !== $user_id ) {
+			if ( false === $owner ? Package_Store::exists( $upload_id ) && ! $this->can_access_full_site() : (int) $owner !== $user_id ) {
 				return $this->error( 'transtrix_upload_forbidden', __( 'This upload belongs to another user.', 'transtrix' ), 403 );
 			}
 
 			set_transient( $owner_key, $user_id, DAY_IN_SECONDS );
-
-			// The same file (name, size, modified time) was sent before and is
-			// still stored: use it rather than writing another 3 GB copy.
-			$stored = Package_Store::path( (string) $request['upload_id'] );
-
-			if ( ! is_wp_error( $stored ) && is_file( $stored ) && filesize( $stored ) === $total ) {
-				return $this->describe( $stored, (string) $request['upload_id'], (string) $request['name'] );
-			}
-		} elseif ( (int) get_transient( $owner_key ) !== $user_id ) {
+		} elseif ( (int) $owner !== $user_id ) {
 			return $this->error( 'transtrix_upload_forbidden', __( 'This upload belongs to another user.', 'transtrix' ), 403 );
 		}
 
-		$dir = Package_Store::dir();
+		$piece  = fopen( $chunk, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- reading the uploaded piece as a stream.
+		$result = Inbox::take( $upload_id, $offset, $total, $name, $piece, $this->package_gate() );
 
-		if ( is_wp_error( $dir ) ) {
-			return $this->from_engine( $dir, 500 );
+		if ( is_resource( $piece ) ) {
+			fclose( $piece ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		}
 
-		// An abandoned part file is swept after a day (Package_Store::sweep_parts),
-		// or deleted with its failed History row.
-		$part = $dir . (string) $request['upload_id'] . '.part';
-		$have = file_exists( $part ) ? (int) filesize( $part ) : 0;
-
-		// Tell the browser where this file actually stands, so a dropped
-		// connection or a reload carries on from there instead of from zero.
-		if ( (int) $request['offset'] !== $have ) {
-			return new \WP_Error(
-				'transtrix_upload_out_of_order',
-				__( 'The upload was interrupted. Upload the file again.', 'transtrix' ),
-				array(
-					'status'   => 409,
-					'received' => $have,
-				)
-			);
-		}
-
-		// phpcs:disable WordPress.WP.AlternativeFunctions -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
-		$in  = fopen( $chunk, 'rb' );
-		$out = fopen( $part, 'ab' );
-
-		if ( false === $in || false === $out ) {
-			return $this->error( 'transtrix_upload_write_failed', __( 'The file could not be saved on this site. Check that the uploads folder is writable.', 'transtrix' ), 500 );
-		}
-
-		stream_copy_to_stream( $in, $out );
-		fclose( $in );
-		fclose( $out );
-		// phpcs:enable
-
-		clearstatcache( true, $part );
-		$have = (int) filesize( $part );
-
-		if ( $have > $total ) {
-			wp_delete_file( $part );
-
-			$error = $this->error( 'transtrix_upload_out_of_order', __( 'The upload was interrupted. Upload the file again.', 'transtrix' ), 409 );
-			Job_Store::fail_upload( (string) $request['upload_id'], $error->get_error_message() );
-
-			return $error;
-		}
-
-		Job_Store::upload_sent( (string) $request['upload_id'], sanitize_file_name( (string) $request['name'] ), $have, $total );
-
-		if ( $have < $total ) {
-			return rest_ensure_response( array( 'received' => $have ) );
-		}
-
-		$accepted = $this->accept( $part, (string) $request['name'], (string) $request['upload_id'] );
-
-		if ( is_wp_error( $accepted ) ) {
-			wp_delete_file( $part );
-			Job_Store::fail_upload( (string) $request['upload_id'], $accepted->get_error_message() );
-		}
-
-		return $accepted;
+		return is_wp_error( $result ) ? $result : rest_ensure_response( $result );
 	}
 
 	/**
-	 * Check a complete file and move it into the store.
+	 * The check a stored package must pass before it is recorded.
 	 *
-	 * @since 0.1.0
+	 * A whole-site package holds the user table; one uploaded by someone below
+	 * the full-site gate is refused, not stored for an administrator to find.
 	 *
-	 * @param string $tmp        Path to the received file.
-	 * @param string $name       Name the browser gave it.
-	 * @param string $package_id Id to store it under; the upload id, so a
-	 *                           second upload of one file lands on the first.
-	 * @return \WP_REST_Response|\WP_Error
+	 * @since 1.0.0
+	 *
+	 * @return callable(string): (true|\WP_Error)
 	 */
-	private function accept( string $tmp, string $name, string $package_id = '' ) {
-		$valid = ( new Upload_Validator() )->validate(
-			array(
-				'tmp_name' => $tmp,
-				'name'     => $name,
-			)
-		);
-
-		if ( is_wp_error( $valid ) ) {
-			return $valid;
-		}
-
-		$package_id = '' !== $package_id ? $package_id : Package_Store::new_id();
-		$stored     = Package_Store::put( $tmp, $package_id );
-
-		if ( is_wp_error( $stored ) ) {
-			return $this->from_engine( $stored, 500 );
-		}
-
-		return $this->describe( $stored, $package_id, $name );
-	}
-
-	/**
-	 * What the UI needs to know about a stored package.
-	 *
-	 * @since 0.1.0
-	 *
-	 * @param string $stored     Path to the stored package.
-	 * @param string $package_id Package id.
-	 * @param string $name       Name the browser gave it.
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	private function describe( string $stored, string $package_id, string $name ) {
-
-		// The kind decides which screen the package goes to. Reading it here is
-		// one entry out of the zip, and it saves the UI from guessing by
-		// filename or from asking for a dry run a whole-site archive cannot
-		// give it.
-		$manifest = Package_Reader::peek( $stored );
-
-		// A whole-site package holds the user table; one uploaded by someone
-		// below the full-site gate is refused, not stored for an admin to find.
-		$allowed = is_wp_error( $manifest ) ? $manifest : $this->full_site_package_check( $stored );
-
-		if ( is_wp_error( $allowed ) ) {
-			Package_Store::delete( $package_id );
-
-			return is_wp_error( $manifest ) ? $this->from_engine( $manifest ) : $allowed;
-		}
-
-		Job_Store::record_upload( $package_id, sanitize_file_name( $name ), $manifest );
-
-		return rest_ensure_response(
-			array(
-				'package_id' => $package_id,
-				'filename'   => sanitize_file_name( $name ),
-				'size'       => (int) filesize( $stored ),
-				'kind'       => (string) $manifest['kind'],
-				'layers'     => isset( $manifest['layers'] ) ? (array) $manifest['layers'] : array(),
-			)
-		);
+	private function package_gate(): callable {
+		return function ( string $path ) {
+			return $this->full_site_package_check( $path );
+		};
 	}
 
 	/**
@@ -411,6 +294,7 @@ class Import extends Controller {
 	 * Report what importing the package would do.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Lists media files this site would refuse.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
@@ -440,6 +324,7 @@ class Import extends Controller {
 				'unresolved' => $result->unresolved(),
 				'blockers'   => $result->blockers(),
 				'skippable'  => $result->skippable(),
+				'refused'    => $result->refused(),
 			)
 		);
 	}

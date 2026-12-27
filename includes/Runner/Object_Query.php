@@ -69,6 +69,30 @@ class Object_Query {
 	}
 
 	/**
+	 * How many objects of a type an export would take, across every status it includes.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $post_type Post type.
+	 * @return int
+	 */
+	public static function count( string $post_type ): int {
+		global $wpdb;
+
+		$status_slots = implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) );
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the slots are generated placeholders, the values are bound below.
+		$sql = $wpdb->prepare(
+			"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status IN ( {$status_slots} )",
+			array_merge( array( $post_type ), self::STATUSES )
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- not wp_count_posts(): WP Travel Engine filters it down to published trips, and the export takes drafts too.
+		return (int) $wpdb->get_var( $sql );
+	}
+
+	/**
 	 * One page of export candidates, for the picker.
 	 *
 	 * Same table, same reasoning as ids(): a display filter must not be able to

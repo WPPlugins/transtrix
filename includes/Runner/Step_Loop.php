@@ -39,6 +39,7 @@ class Step_Loop {
 	 * normal traffic, not an error the UI should have to reason about.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Skips ignore_user_abort() when a host disables it.
 	 *
 	 * @param string    $job_id Job id.
 	 * @param Steppable $task   The work.
@@ -56,13 +57,16 @@ class Step_Loop {
 		}
 
 		if ( ! Step_Lock::acquire( $job_id ) ) {
-			return self::progress( $job_id, $record, false );
+			// Said out loud, so the client waits instead of asking again at once.
+			return array( 'busy' => true ) + self::progress( $job_id, $record, false );
 		}
 
 		// A closed browser tab must not kill PHP part way through appending to
 		// the archive. The truncate-on-resume in Stream_Zip_Writer repairs a
 		// torn write, but not writing one in the first place is cheaper.
-		ignore_user_abort( true );
+		if ( function_exists( 'ignore_user_abort' ) ) {
+			ignore_user_abort( true );
+		}
 
 		register_shutdown_function( array( self::class, 'fail_on_fatal' ), $job_id );
 

@@ -9,6 +9,7 @@ namespace Transtrix\Admin;
 
 use Transtrix\Rest\Controllers\Controller;
 use Transtrix\Settings;
+use Transtrix\Transport\Inbox;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,6 +37,7 @@ class Admin_Page {
 	 * Hook the page up.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Hides other plugins' notices on the Transtrix screen.
 	 *
 	 * @return void
 	 */
@@ -43,6 +45,32 @@ class Admin_Page {
 		add_action( 'admin_menu', array( $this, 'add_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'menu_icon_style' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_action( 'in_admin_header', array( $this, 'hide_notices' ), 5 );
+	}
+
+	/**
+	 * Clear every notice on the Transtrix screen, then add back our own.
+	 *
+	 * Runs on in_admin_header: after notices are registered, before they print.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return void
+	 */
+	public function hide_notices(): void {
+		$screen = get_current_screen();
+
+		if ( null === $screen || 'toplevel_page_' . self::SLUG !== $screen->id ) {
+			return;
+		}
+
+		foreach ( array( 'admin_notices', 'all_admin_notices', 'network_admin_notices', 'user_admin_notices' ) as $hook ) {
+			remove_all_actions( $hook );
+		}
+
+		if ( ! is_readable( TRANSTRIX_PATH . 'dist/admin.asset.php' ) ) {
+			add_action( 'admin_notices', array( $this, 'build_notice' ) );
+		}
 	}
 
 	/**
@@ -116,6 +144,7 @@ class Admin_Page {
 	 * Enqueue the app on its own screen only.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 The build notice moved to hide_notices().
 	 *
 	 * @param string $hook_suffix Current admin page.
 	 * @return void
@@ -127,8 +156,8 @@ class Admin_Page {
 
 		$asset_file = TRANSTRIX_PATH . 'dist/admin.asset.php';
 
+		// hide_notices() shows the build notice.
 		if ( ! is_readable( $asset_file ) ) {
-			add_action( 'admin_notices', array( $this, 'build_notice' ) );
 			return;
 		}
 
@@ -159,6 +188,7 @@ class Admin_Page {
 				'phpVersion'       => PHP_VERSION,
 				'version'          => TRANSTRIX_VERSION,
 				'maxUpload'        => (int) wp_max_upload_size(),
+				'maxChunk'         => Inbox::MAX_CHUNK,
 				'maxExecution'     => (int) ini_get( 'max_execution_time' ),
 				'canManageOptions' => current_user_can( 'manage_options' ),
 			)

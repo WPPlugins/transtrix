@@ -5,7 +5,7 @@ import StatTile, { StatGrid } from '../../components/StatTile';
 import Notice from '../../components/Notice';
 import Button from '../../components/Button';
 import { humanizeSlug } from '../../helpers';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 // Rows shown before the broken-links list collapses.
 const PREVIEW_ROWS = 3;
@@ -23,8 +23,22 @@ const DryRunSummary = ( { preview, skipped = [] } ) => {
 	const blockers = preview.blockers || [];
 	const skippable = preview.skippable || [];
 	const names = ( types ) => types.map( humanizeSlug ).join( ', ' );
+	const refused = preview.refused || [];
 	const [ showAll, setShowAll ] = useState( false );
+	const [ showAllRefused, setShowAllRefused ] = useState( false );
 	const shown = showAll ? unresolved : unresolved.slice( 0, PREVIEW_ROWS );
+	const shownRefused = showAllRefused
+		? refused
+		: refused.slice( 0, PREVIEW_ROWS );
+	const refusedTypes = [
+		...new Set(
+			refused.map( ( file ) =>
+				( String( file ).split( '.' ).pop() || '' ).toUpperCase()
+			)
+		),
+	]
+		.filter( Boolean )
+		.join( ', ' );
 
 	if ( blockers.length ) {
 		return (
@@ -117,6 +131,58 @@ const DryRunSummary = ( { preview, skipped = [] } ) => {
 					}
 				/>
 			</StatGrid>
+
+			{ !! refused.length && (
+				<Unresolved tone="warn" icon="warning">
+					<p>
+						<strong>
+							{ sprintf(
+								/* translators: %d: number of files. */
+								_n(
+									'%d file will be left out',
+									'%d files will be left out',
+									refused.length,
+									'transtrix'
+								),
+								refused.length
+							) }
+						</strong>
+					</p>
+					<p>
+						{ sprintf(
+							/* translators: %s: file types in capitals, for example SVG. */
+							__(
+								'This site does not allow %s uploads.',
+								'transtrix'
+							),
+							refusedTypes
+						) }
+					</p>
+					<ul id="transtrix-refused">
+						{ shownRefused.map( ( file ) => (
+							<li key={ file }>{ file }</li>
+						) ) }
+					</ul>
+					{ refused.length > PREVIEW_ROWS && (
+						<Button
+							size="sm"
+							aria-expanded={ showAllRefused }
+							aria-controls="transtrix-refused"
+							onClick={ () =>
+								setShowAllRefused( ! showAllRefused )
+							}
+						>
+							{ showAllRefused
+								? __( 'Show fewer', 'transtrix' )
+								: sprintf(
+										/* translators: %d: number of files. */
+										__( 'Show all %d', 'transtrix' ),
+										refused.length
+								  ) }
+						</Button>
+					) }
+				</Unresolved>
+			) }
 
 			{ !! unresolved.length && (
 				<Unresolved tone="danger" icon="link">

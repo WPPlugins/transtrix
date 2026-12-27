@@ -2,9 +2,9 @@
 Contributors: aayushk777
 Tags: import, export, migration, woocommerce, backup
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,6 +48,16 @@ Before a restore changes anything, Transtrix checks the package against the site
 
 A restore replaces what is on the site, and you cannot undo it from History. Transtrix moves the old files aside instead of deleting them, so you can check the restored site before you remove them. To roll a site back, restore an earlier package.
 
+= Send straight to another site =
+
+You can skip the download and upload. This works for selected content and for an entire site.
+
+1. **Create a connection key.** On the site that receives, open Import and choose **Or receive from another site**, then **Create connection key**. A key lasts one hour by default. You can change that in Settings.
+2. **Send the package.** On the other site, choose **Send to another site** and paste the key.
+3. **Let it import.** The package imports as soon as it arrives. To check it first, turn off automatic import in the receiving site's Settings.
+
+An entire site sent this way replaces what is on the receiving site. The site that receives must be reachable from the site that sends.
+
 = Migrate selected content =
 
 1. **Choose what to move.** Transtrix lists the plugins it found on your site and how many items each one holds. Open one, and every content type starts ticked. Untick what you don't need, or open a type and pick single items.
@@ -63,6 +73,7 @@ A restore replaces what is on the site, and you cannot undo it from History. Tra
 * **WP Travel Engine:** trips with their packages, coupons, extra services and accommodations, plus the destinations, activities, trip types, difficulty levels and trip tags they use. Bookings, customers, payments and enquiries are ticked too, so untick them if you want only the trips. When you bring bookings, Transtrix recounts the seats sold for each trip on the new site.
 * **WooCommerce:** products with their variations, images and attributes, plus coupons, categories, tags and shipping classes. Orders, refunds and customers can come too, or you can untick them. An imported order arrives as a record of a past sale: Transtrix charges no card, sends no email, leaves stock alone and keeps the original totals. It works with High-Performance Order Storage on or off.
 * **Easy Digital Downloads:** downloads with their prices, files and images, plus bundles, discount codes, categories and tags. Paid files stay in the protected Easy Digital Downloads folder on the new site. Orders, refunds and customers can come too, or you can untick them. An imported order arrives as a record of a past sale: Transtrix charges no card, sends no receipt, leaves discount code usage alone and keeps the original totals. Transtrix then recounts sales and earnings for each download and customer on the new site. Needs Easy Digital Downloads 3.0 or newer.
+* **Advanced Custom Fields:** field groups, fields and field values, including images and relationships.
 
 Transtrix shows a content type only when the plugin behind it is active.
 
@@ -71,7 +82,7 @@ Transtrix shows a content type only when the plugin behind it is active.
 * **Preview before you import.** You see the counts first, while you can still back out.
 * **One-click undo.** Transtrix keeps restore points for 30 days. You can change that in Settings.
 * **No duplicate images.** When you import a second package that shares images with the first, Transtrix reuses the images it already brought in instead of uploading copies.
-* **You decide what happens to matches.** Transtrix matches items by slug. For each import, keep the existing item (the default), replace it with the package version, or add a copy.
+* **You decide what happens to matches.** Transtrix matches items by slug, and pages by their full address. For each import, keep the existing item (the default), replace it with the package version, or add a copy.
 * **No links to the wrong page.** When an item links to content that exists on neither site, Transtrix removes that link instead of pointing it at an unrelated page. The report names each one.
 * **Only the items in the package change.** An import leaves the orders, bookings and customers already on the site alone.
 * **No surprise emails.** Transtrix blocks outgoing mail while an import runs.
@@ -87,12 +98,28 @@ Every action on the admin screen also runs from the command line, with no reques
     wp transtrix rollback <job-id>
     wp transtrix full-export --layers=database,uploads
     wp transtrix full-restore /path/to/site.zip --dry-run
+    wp transtrix receive-key
+    wp transtrix send /path/to/posts.zip --key=<key>
 
 Run `wp help transtrix` for every option.
 
 = Privacy =
 
-Transtrix sends nothing to any outside server. It has no account, no tracking and no remote calls. Packages stay on your own server, in a protected folder inside `wp-content/uploads/`.
+Transtrix needs no account. Your content never goes to us or to any outside service. It leaves your site only when you send it to another site you connected with a key, and then it goes straight there. Packages stay on your own server, in a protected folder inside `wp-content/uploads/`.
+
+Usage data is shared only if you choose to share it. See External services.
+
+= External services =
+
+Transtrix uses [Freemius](https://freemius.com/) to learn which sites use the plugin and why people stop using it. Freemius stores this data for us.
+
+* **If you click Allow & Continue on the opt-in screen,** you agree to get emails about updates and occasional offers, and Freemius receives your name and email address, your site address, title and language, your WordPress, PHP and Transtrix versions, and the names and versions of your plugins and themes. The screen lists each item before you choose. The data is sent when you opt in, updated from time to time while the plugin is active, and sent again when you deactivate or delete it.
+* **If you click Skip,** none of this is sent, and every feature still works.
+* **If you answer the question shown when you deactivate,** your answer is sent to Freemius. The question is optional. If you did not opt in, your answer is sent when you delete the plugin, with an anonymous ID. Your name, email and site address go with it only if you untick "Anonymous feedback".
+
+You can change your mind at any time with the Opt In or Opt Out link under Transtrix on the Plugins screen.
+
+Freemius [terms of service](https://freemius.com/terms/) and [privacy policy](https://freemius.com/privacy/).
 
 = Server note =
 
@@ -124,7 +151,7 @@ Transtrix needs WordPress 6.6 or newer, PHP 7.4 or newer, and a writable `wp-con
 
 = Do I need Transtrix on both sites? =
 
-Yes. You build the package on the first site and import it on the second.
+Yes. You build the package on the first site, then import it on the second or send it there with a connection key.
 
 = Can Transtrix move my whole site? =
 
@@ -144,7 +171,7 @@ No. Transtrix adds and updates only the items inside the package. It leaves ever
 
 = What happens when an item already exists on the other site? =
 
-Transtrix matches items by slug and asks you before each import. **Keep what is already here** leaves your existing item untouched and adds only new items. **Replace with the package version** overwrites the existing item. **Add everything as a copy** overwrites nothing, but the item appears twice. You can set the default in Settings.
+Transtrix matches items by slug and asks you before each import. Pages are matched by their full address, and WP Travel Engine bookings, payments, enquiries and trip packages by the site they came from. **Keep what is already here** leaves your existing item untouched and adds only new items. **Replace with the package version** overwrites the existing item. **Add everything as a copy** overwrites nothing, but the item appears twice. You can set the default in Settings.
 
 = Can I leave bookings, orders and customer data out? =
 
@@ -172,7 +199,7 @@ They stay, along with History and undo data, so deleting the plugin by mistake l
 
 = Does Transtrix send my content anywhere? =
 
-No. It makes no outside requests. Your packages stay on your server until you download them.
+Only to a site you choose. Packages stay on your server until you download them or send them to another site you connected with a key. Usage data is separate, never includes your content, and is shared only if you agree to it. See External services.
 
 == Screenshots ==
 
@@ -182,6 +209,15 @@ No. It makes no outside requests. Your packages stay on your server until you do
 4. Restore the entire site. Upload the package, check where it came from, choose what to restore, and confirm.
 
 == Changelog ==
+
+= 1.0.0 - 27th December 2026 =
+* New Feature: Added Send to another site. Connect two sites with a key and send a package straight across, with no download or upload in between.
+* New Feature: Added optional usage data sharing and a deactivation question through Freemius. Skip either one and every feature still works.
+* Improved: History now shows which site each package was sent to or received from, and explains what went wrong when it cannot load.
+* Improved: Undo and entire site restore now better protect the content already on your site.
+* Fixed: Resolved an issue where History and Download did not work on sites using plain permalinks.
+* Fixed: Resolved an issue where large package uploads failed on servers with a low upload limit.
+* Fixed: Resolved an issue where images on destinations, activities and trip types were left out of packages. Export again to include them.
 
 = 0.4.0 - 29th November 2026 =
 * New Feature: Added migration for Advanced Custom Fields field groups, fields and field values, including images and relationships.
@@ -208,6 +244,9 @@ No. It makes no outside requests. Your packages stay on your server until you do
 
 
 == Upgrade Notice ==
+
+= 1.0.0 =
+Send a package straight to another site with a connection key, and it imports as soon as it arrives. Update both the source and destination sites. Finish or undo any running import before you update.
 
 = 0.4.0 =
 Adds Advanced Custom Fields: move field groups, fields and field values, including their images and relationships. Update both the source and destination sites.

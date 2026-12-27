@@ -55,12 +55,12 @@ class Package_Writer {
 	private $media;
 
 	/**
-	 * Terms referenced by id from meta, keyed by source term id.
+	 * Every collected term, keyed by source term id, parents first.
 	 *
-	 * Separate from a post's assigned terms. A pricing category is a term that
-	 * is attached to nothing and named only by its id inside a meta array, so
-	 * wp_get_object_terms() never sees it — but the id in that meta is
-	 * meaningless on the target unless the term travels with it.
+	 * Holds the terms assigned to exported posts, their ancestors, and terms
+	 * named only by id inside a meta array (a pricing category is attached to
+	 * nothing, so wp_get_object_terms() never sees it, yet the id in that meta
+	 * is meaningless on the target unless the term travels with it).
 	 *
 	 * @var array<int,array<string,mixed>>
 	 */
@@ -193,6 +193,7 @@ class Package_Writer {
 	 * Collect one post, its meta and its terms.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Also collects each assigned term with its meta and ancestors, the post's password and its path.
 	 *
 	 * @param int $post_id Post id.
 	 * @return bool True when the post was added.
@@ -232,6 +233,8 @@ class Package_Writer {
 			}
 
 			foreach ( $assigned as $term ) {
+				$this->add_term( (int) $term->term_id );
+
 				$terms[ $taxonomy ][] = array(
 					// The source id travels beside the slug. Terms are matched by
 					// slug, but meta can reference a term by id, and without the
@@ -253,9 +256,12 @@ class Package_Writer {
 			'post_status'   => $post->post_status,
 			'post_content'  => $post->post_content,
 			'post_excerpt'  => $post->post_excerpt,
+			'post_password' => $post->post_password,
 			'post_date_gmt' => $post->post_date_gmt,
 			'menu_order'    => (int) $post->menu_order,
 			'post_parent'   => (int) $post->post_parent,
+			// What tells two pages with one slug apart (Conflict_Resolver::is_pathed()).
+			'post_path'     => is_post_type_hierarchical( $post->post_type ) ? (string) get_page_uri( $post ) : '',
 			'meta'          => $meta,
 			'terms'         => $terms,
 		);
@@ -266,9 +272,10 @@ class Package_Writer {
 	}
 
 	/**
-	 * Collect a term named only by its id from somewhere in a meta value.
+	 * Collect a term, with its meta and every ancestor, parents first.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Carries the term's meta and every ancestor.
 	 *
 	 * @param int $term_id Source term id.
 	 * @return bool True when the term was added or is already collected.
@@ -284,6 +291,12 @@ class Package_Writer {
 			return false;
 		}
 
+		$ancestors = get_ancestors( $term_id, $term->taxonomy, 'taxonomy' );
+
+		foreach ( array_reverse( $ancestors ) as $ancestor_id ) {
+			$this->add_term( (int) $ancestor_id );
+		}
+
 		$this->terms[ $term_id ] = array(
 			'id'          => (int) $term->term_id,
 			'taxonomy'    => $term->taxonomy,
@@ -291,9 +304,43 @@ class Package_Writer {
 			'name'        => $term->name,
 			'description' => $term->description,
 			'parent_slug' => $this->parent_slug( $term->parent, $term->taxonomy ),
+			'meta'        => $this->term_meta( $term_id ),
 		);
 
 		return true;
+	}
+
+	/**
+	 * Source ids of every collected term.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return int[]
+	 */
+	public function term_ids(): array {
+		return array_keys( $this->terms );
+	}
+
+	/**
+	 * A term's meta, minus keys the package never carries.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $term_id Source term id.
+	 * @return array<string,array<int,mixed>>
+	 */
+	private function term_meta( int $term_id ): array {
+		$meta = array();
+
+		foreach ( get_term_meta( $term_id ) as $key => $values ) {
+			if ( $this->is_excluded( (string) $key ) ) {
+				continue;
+			}
+
+			$meta[ $key ] = array_map( 'maybe_unserialize', (array) $values );
+		}
+
+		return $meta;
 	}
 
 	/**

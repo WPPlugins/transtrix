@@ -7,6 +7,8 @@
 
 namespace Transtrix\Fullsite;
 
+use WP_Error;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -39,6 +41,28 @@ class Db_Dumper {
 	 * Roughly how much row data to accumulate before it becomes an entry.
 	 */
 	const PART_BYTES = 2097152;
+
+	/**
+	 * Prefix a restore gives the tables it is filling.
+	 */
+	const TMP_PREFIX = 'transtrix_tmp_';
+
+	/**
+	 * Suffix a restore gives the tables it replaced.
+	 */
+	const OLD_SUFFIX = '_transtrix_old';
+
+	/**
+	 * Whether a restore made this table, so it is no part of the site.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $table Table name.
+	 * @return bool
+	 */
+	public static function is_own( string $table ): bool {
+		return 0 === strpos( $table, self::TMP_PREFIX ) || substr( $table, -strlen( self::OLD_SUFFIX ) ) === self::OLD_SUFFIX;
+	}
 
 	/**
 	 * Tables this site owns, in the order they should be dumped.
@@ -74,7 +98,7 @@ class Db_Dumper {
 			array_filter(
 				$tables,
 				static function ( $table ) {
-					return is_string( $table ) && 1 === preg_match( '/^[A-Za-z0-9_]{1,64}$/', $table );
+					return is_string( $table ) && ! self::is_own( $table ) && 1 === preg_match( '/^[A-Za-z0-9_]{1,64}$/', $table );
 				}
 			)
 		);
@@ -211,7 +235,11 @@ class Db_Dumper {
 			return '';
 		}
 
-		return (string) $keys[0]['Column_name'];
+		$column = (string) $keys[0]['Column_name'];
+		$type   = (string) $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table, $wpdb->esc_like( $column ) ), 1 ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a query WordPress has no API for; the schema is read once per table.
+
+		// The last key read is saved as text between steps, which raw bytes do not survive.
+		return 1 === preg_match( '/binary|blob/i', $type ) ? '' : $column;
 	}
 
 	/**
@@ -262,9 +290,9 @@ class Db_Dumper {
 	 * @param string $column Cursor column, or empty for offset paging.
 	 * @param mixed  $after  Last key seen, or the offset when paging by offset.
 	 * @param int    $limit  Rows to read.
-	 * @return array{rows:array<int,array<string,mixed>>,read:int,after:mixed}
+	 * @return array{rows:array<int,array<string,mixed>>,read:int,after:mixed}|WP_Error
 	 */
-	public static function chunk( string $table, string $column, $after, int $limit ): array {
+	public static function chunk( string $table, string $column, $after, int $limit ) {
 		global $wpdb;
 
 		$safe = str_replace( '`', '', $table );
@@ -283,6 +311,12 @@ class Db_Dumper {
 				$wpdb->prepare( 'SELECT * FROM `' . $safe . '`' . ( '' === self::offset_order( $table ) ? '' : ' ORDER BY ' . self::offset_order( $table ) ) . ' LIMIT %d OFFSET %d', $limit, (int) $after ), // phpcs:ignore WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter -- table name validated in tables(), columns read from SHOW KEYS / SHOW COLUMNS.
 				ARRAY_A
 			);
+		}
+
+		// No rows is also what a failed query looks like, and a backup that ends
+		// a table there is missing the rest of it without saying so.
+		if ( '' !== $wpdb->last_error ) {
+			return self::unreadable( $table );
 		}
 
 		if ( ! is_array( $rows ) || array() === $rows ) {
@@ -316,6 +350,25 @@ class Db_Dumper {
 			'rows'  => $kept,
 			'read'  => count( $rows ),
 			'after' => $last,
+		);
+	}
+
+	/**
+	 * The error for a table that could not be read.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $table Table name.
+	 * @return WP_Error
+	 */
+	public static function unreadable( string $table ): WP_Error {
+		return new WP_Error(
+			'transtrix_table_unreadable',
+			sprintf(
+				/* translators: %s: database table name. */
+				__( 'The database table %s could not be read, so the export stopped. Ask your host to check that table, then export again.', 'transtrix' ),
+				$table
+			)
 		);
 	}
 

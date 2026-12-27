@@ -1,0 +1,425 @@
+/* The Freemius deactivation form, dressed as the app's Modal and OptionRow.
+   Values mirror src/styles/theme.js, which this page does not load. */
+#transtrix-deactivate {
+	--accent: #0369a1;
+	--accent-dark: #075985;
+	--accent-wash: #eff6fb;
+	--card: #fff;
+	--primary: #0f172a;
+	--fg: #020617;
+	--muted: #e8ecf1;
+	--muted-fg: #475569;
+	--border: #e2e8f0;
+	--border-strong: #cbd5e1;
+	--danger: #dc2626;
+	--ease: 200ms cubic-bezier(0.2, 0, 0.2, 1);
+
+	position: fixed;
+	z-index: 100000;
+	display: none;
+	box-sizing: border-box;
+	inset: 0;
+	padding: 16px;
+	overflow: auto;
+	background: rgba(15, 23, 42, 0.45);
+	backdrop-filter: blur(3px);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+#transtrix-deactivate.active {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	animation: transtrix-deactivate-dim 160ms ease-out;
+}
+
+/* Freemius' own stylesheet does these too, but it can fail to load, as on a
+   symlinked plugin, and then the form sat open at the foot of the page. */
+body.has-fs-modal {
+	overflow: hidden;
+}
+
+#transtrix-deactivate .fs-modal-panel:not(.active) {
+	display: none;
+}
+
+#transtrix-deactivate .fs-modal-dialog {
+	position: relative;
+	inset: auto;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	width: min(520px, 100%);
+	max-height: 100%;
+	margin: 0;
+	padding: 24px;
+	border-radius: 8px;
+	background: var(--card);
+	box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+	animation: transtrix-deactivate-in 180ms cubic-bezier(0.2, 0.8, 0.4, 1);
+}
+
+#transtrix-deactivate .fs-modal-header {
+	position: static;
+	margin: 0 0 12px;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+#transtrix-deactivate .fs-modal-header h4 {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	padding-inline-end: 32px;
+	color: var(--fg);
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.4;
+	letter-spacing: -0.01em;
+	text-shadow: none;
+	text-transform: none;
+}
+
+#transtrix-deactivate .fs-modal-header h4::before {
+	content: "";
+	flex: none;
+	width: 32px;
+	height: 32px;
+	background: url(logos/transtrix.svg) center / contain no-repeat;
+}
+
+#transtrix-deactivate .transtrix-close {
+	position: absolute;
+	top: 12px;
+	inset-inline-end: 12px;
+	display: grid;
+	place-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--muted-fg);
+	cursor: pointer;
+}
+
+#transtrix-deactivate .transtrix-close::before,
+#transtrix-deactivate .transtrix-close::after {
+	content: "";
+	grid-area: 1 / 1;
+	width: 16px;
+	height: 2px;
+	border-radius: 1px;
+	background: currentcolor;
+	transform: rotate(45deg);
+}
+
+#transtrix-deactivate .transtrix-close::after {
+	transform: rotate(-45deg);
+}
+
+#transtrix-deactivate .transtrix-close:hover {
+	background: var(--muted);
+	color: var(--fg);
+}
+
+#transtrix-deactivate .fs-modal-body {
+	min-height: 0;
+	margin-bottom: 24px;
+	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: none;
+}
+
+#transtrix-deactivate .fs-modal-panel h3 {
+	margin: 0 0 12px;
+	color: var(--muted-fg);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+#transtrix-deactivate .fs-modal-panel h3 strong {
+	font-size: inherit;
+	font-weight: 400;
+}
+
+#transtrix-deactivate #reasons-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+#transtrix-deactivate .reason {
+	margin: 0;
+	border-bottom: 1px solid var(--border);
+	transition: background var(--ease);
+}
+
+#transtrix-deactivate .reason:last-child {
+	border-bottom: 0;
+}
+
+#transtrix-deactivate .reason:hover {
+	background: #fbfcfd;
+}
+
+#transtrix-deactivate .reason:has(input:checked) {
+	background: var(--accent-wash);
+	box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.rtl #transtrix-deactivate .reason:has(input:checked) {
+	box-shadow: inset -3px 0 0 var(--accent);
+}
+
+#transtrix-deactivate .reason > label {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 44px;
+	padding: 8px 16px;
+	color: var(--primary);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+#transtrix-deactivate .reason > label > span {
+	display: block;
+	font-size: inherit;
+}
+
+#transtrix-deactivate input[type="radio"] {
+	appearance: none;
+	display: grid;
+	place-content: center;
+	width: 17px;
+	min-width: 0;
+	height: 17px;
+	margin: 0;
+	border: 1.5px solid var(--border-strong);
+	border-radius: 50%;
+	background: var(--card);
+	box-shadow: none;
+}
+
+#transtrix-deactivate input[type="radio"]::before {
+	content: "";
+	float: none;
+	width: 8px;
+	height: 8px;
+	margin: 0;
+	border-radius: 50%;
+	background: var(--accent);
+	transform: scale(0);
+	transition: transform 120ms ease-out;
+}
+
+#transtrix-deactivate input[type="radio"]:checked {
+	border-color: var(--accent);
+}
+
+#transtrix-deactivate input[type="radio"]:checked::before {
+	transform: scale(1);
+}
+
+/* Lines up with the reason's text: 16px padding, 17px radio, 12px gap. */
+#transtrix-deactivate .reason-input,
+#transtrix-deactivate .internal-message {
+	margin: 0;
+	padding-block: 0 12px;
+	padding-inline: 45px 16px;
+	border: 0;
+	color: var(--muted-fg);
+}
+
+#transtrix-deactivate .internal-message a:not(.button) {
+	color: var(--accent);
+}
+
+#transtrix-deactivate .internal-message:empty {
+	display: none !important;
+}
+
+#transtrix-deactivate .message {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--muted-fg);
+	font-size: 12px;
+}
+
+#transtrix-deactivate .message.error-message {
+	color: var(--danger);
+}
+
+#transtrix-deactivate .reason-input input,
+#transtrix-deactivate .reason-input textarea,
+#transtrix-deactivate .feedback-from-snooze-label select {
+	box-sizing: border-box;
+	min-height: 36px;
+	margin: 0;
+	padding: 6px 10px;
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	background-color: var(--card);
+	box-shadow: none;
+	color: var(--fg);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+#transtrix-deactivate .feedback-from-snooze-label select {
+	padding-inline-end: 28px;
+}
+
+#transtrix-deactivate .reason-input textarea {
+	display: block;
+	height: 76px;
+}
+
+#transtrix-deactivate .reason-input :is(input, textarea):focus,
+#transtrix-deactivate .feedback-from-snooze-label select:focus {
+	border-color: var(--accent);
+	outline: 2px solid var(--accent);
+	outline-offset: -1px;
+}
+
+#transtrix-deactivate .fs-modal-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 12px;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+#transtrix-deactivate .anonymous-feedback-label,
+#transtrix-deactivate .feedback-from-snooze-label {
+	float: none;
+	margin-inline-end: auto;
+	color: var(--muted-fg);
+	line-height: 1.5;
+	text-align: start;
+}
+
+#transtrix-deactivate input[type="checkbox"] {
+	margin: 0;
+	margin-inline-end: 4px;
+	vertical-align: middle;
+}
+
+#transtrix-deactivate input[type="checkbox"]:checked {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+
+#transtrix-deactivate .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 36px;
+	margin: 0;
+	padding: 7px 16px;
+	border: 1px solid var(--border-strong);
+	border-radius: 6px;
+	background: var(--card);
+	box-shadow: none;
+	color: var(--primary);
+	font-size: 13.5px;
+	font-weight: 500;
+	line-height: 1.4;
+	transition: background var(--ease), border-color var(--ease), color var(--ease), transform 100ms ease-out;
+}
+
+#transtrix-deactivate .internal-message .button {
+	display: flex;
+	margin-top: 8px;
+	white-space: normal;
+}
+
+#transtrix-deactivate .button:hover {
+	background: var(--muted);
+}
+
+#transtrix-deactivate .button:active {
+	transform: scale(0.97);
+}
+
+#transtrix-deactivate .button-primary {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: #fff;
+}
+
+#transtrix-deactivate .button-primary:hover {
+	border-color: var(--accent-dark);
+	background: var(--accent-dark);
+}
+
+#transtrix-deactivate .button.disabled {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
+#transtrix-deactivate :is(button, .button, input[type="radio"], input[type="checkbox"]):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+@keyframes transtrix-deactivate-dim {
+
+	from {
+		background: rgba(15, 23, 42, 0);
+		backdrop-filter: blur(0);
+	}
+}
+
+@keyframes transtrix-deactivate-in {
+
+	from {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+}
+
+@media (max-width: 600px) {
+
+	#transtrix-deactivate .anonymous-feedback-label,
+	#transtrix-deactivate .feedback-from-snooze-label {
+		flex-basis: 100%;
+	}
+}
+
+@media (prefers-reduced-transparency: reduce) {
+
+	#transtrix-deactivate {
+		background: rgba(15, 23, 42, 0.7);
+		backdrop-filter: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	#transtrix-deactivate,
+	#transtrix-deactivate * {
+		animation: none !important;
+		transition: none !important;
+	}
+
+	#transtrix-deactivate .button:active {
+		transform: none;
+	}
+}

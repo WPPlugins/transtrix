@@ -12,6 +12,7 @@ use Transtrix\Import\Restore_Point;
 use Transtrix\Reference\Id_Map;
 use Transtrix\Result\Report;
 use Transtrix\Runner\Job;
+use Transtrix\Runner\Object_Query;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -41,7 +42,8 @@ class Woo_Module extends Module {
 	 *
 	 * Sales and rating totals are derived from orders and reviews on the
 	 * source site; on the target they would be numbers nothing backs up.
-	 * WooCommerce recalculates them itself.
+	 * WooCommerce recalculates them itself. A coupon's _used_by rows are the
+	 * email addresses and account ids of the source site's customers.
 	 */
 	const DERIVED_META = array(
 		'total_sales',
@@ -49,6 +51,8 @@ class Woo_Module extends Module {
 		'_wc_rating_count',
 		'_wc_review_count',
 		'_product_version',
+		'_used_by',
+		'_maybe_used_by_*',
 	);
 
 	/**
@@ -190,6 +194,17 @@ class Woo_Module extends Module {
 	 */
 	public function reference_hints(): array {
 		return Woo_Hints::all();
+	}
+
+	/**
+	 * Term meta holding references: a category's or brand's image.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function term_reference_hints(): array {
+		return array( 'thumbnail_id' => 'attachment' );
 	}
 
 	/**
@@ -395,9 +410,27 @@ class Woo_Module extends Module {
 	}
 
 	/**
+	 * Readable names for types this module owns, for when its plugin is inactive.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function type_names(): array {
+		return array(
+			'product'           => __( 'Products', 'transtrix' ),
+			'product_variation' => __( 'Product variations', 'transtrix' ),
+			'shop_coupon'       => __( 'Coupons', 'transtrix' ),
+			'product_cat'       => __( 'Product categories', 'transtrix' ),
+			'product_tag'       => __( 'Product tags', 'transtrix' ),
+		);
+	}
+
+	/**
 	 * Counts for the module card.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Counts every status export includes.
 	 *
 	 * @return array<string,int>
 	 */
@@ -405,9 +438,7 @@ class Woo_Module extends Module {
 		$counts = array();
 
 		foreach ( $this->post_types() as $post_type ) {
-			$per_status = wp_count_posts( $post_type );
-
-			$counts[ $post_type ] = isset( $per_status->publish ) ? (int) $per_status->publish : 0;
+			$counts[ $post_type ] = Object_Query::count( $post_type );
 		}
 
 		foreach ( $this->taxonomies() as $taxonomy ) {

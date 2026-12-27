@@ -97,12 +97,13 @@ class Modules extends Controller {
 	 * title-cased slug ("Wte Coupon").
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Falls back to the module's own names for types that are not registered.
 	 *
 	 * @param Module $module The module.
 	 * @return array<string,string>
 	 */
 	private function type_labels( Module $module ): array {
-		$labels = array();
+		$labels = $module->type_names();
 
 		$post_types = array_merge( $module->selectable_post_types(), $module->dependent_post_types() );
 

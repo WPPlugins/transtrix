@@ -9,6 +9,7 @@ namespace Transtrix;
 
 use Transtrix\Import\Conflict_Resolver;
 use Transtrix\Runner\Job_Store;
+use Transtrix\Transport\Connection_Key;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,6 +38,7 @@ class Settings {
 	 * Defaults, taken from the prototype's settings screen.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Adds send_default, key_lifetime_minutes, allow_receive and auto_import.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -48,6 +50,10 @@ class Settings {
 			'full_site_packages'     => 3,
 			'capability'             => 'manage_options',
 			'delete_on_uninstall'    => false,
+			'send_default'           => 'site',
+			'key_lifetime_minutes'   => Connection_Key::DEFAULT_LIFETIME,
+			'allow_receive'          => true,
+			'auto_import'            => true,
 		);
 	}
 
@@ -144,7 +150,13 @@ class Settings {
 				return in_array( $value, self::CAPABILITIES, true ) ? $value : 'manage_options';
 
 			case 'delete_on_uninstall':
+			case 'allow_receive':
+			case 'auto_import':
 				return (bool) $value;
+			case 'send_default':
+				return 'file' === $value ? 'file' : 'site';
+			case 'key_lifetime_minutes':
+				return in_array( (int) $value, Connection_Key::LIFETIMES, true ) ? (int) $value : Connection_Key::DEFAULT_LIFETIME;
 
 			default:
 				return $value;

@@ -272,6 +272,7 @@ class Woo_Orders {
 			unset( $props['id'], $props['order_id'], $props['meta_data'] );
 
 			$out[] = array(
+				'id'    => $item->get_id(),
 				'type'  => $item->get_type(),
 				'props' => $props,
 				'meta'  => self::meta( $item ),
@@ -465,11 +466,10 @@ class Woo_Orders {
 		try {
 			$order = new \WC_Order();
 
-			// Already happened on the source site: do not reduce stock, count
-			// coupon uses or sales again when the status is set below.
+			// Already happened on the source site: do not reduce stock or count
+			// coupon uses again when the status is set below.
 			$order->set_order_stock_reduced( true );
 			$order->set_recorded_coupon_usage_counts( true );
-			$order->set_recorded_sales( true );
 
 			self::set_props( $order, (array) ( $record['props'] ?? array() ) );
 			self::set_dates( $order, (array) ( $record['dates'] ?? array() ) );
@@ -484,7 +484,8 @@ class Woo_Orders {
 			self::add_meta( $order, (array) ( $record['meta'] ?? array() ) );
 			$order->update_meta_data( self::SOURCE_META, $marker );
 
-			$unresolved = self::add_items( $order, (array) ( $record['items'] ?? array() ), $map );
+			$items      = array();
+			$unresolved = self::add_items( $order, (array) ( $record['items'] ?? array() ), $map, $items );
 
 			// Totals stay as recorded. Recalculating would apply this site's
 			// tax rules and prices to a purchase made under the source's.
@@ -495,8 +496,17 @@ class Woo_Orders {
 		}
 
 		$restore->record_created_object( self::KIND_ORDER, $order->get_id() );
+
+		// After the lines are saved: WooCommerce 11.4 adds each line saved
+		// on an order marked as counted to the product's sales.
+		$order->get_data_store()->set_recorded_sales( $order, true );
 		$map->add( self::KIND_ORDER, $old_id, $order->get_id() );
 		$report->add_created();
+
+		// WooCommerce does this when the status changes, which set_props() kept quiet.
+		if ( $order->has_status( array( 'processing', 'completed' ) ) ) {
+			wc_downloadable_product_permissions( $order->get_id() );
+		}
 
 		if ( $unresolved > 0 ) {
 			$report->add_warning(
@@ -511,7 +521,7 @@ class Woo_Orders {
 
 		foreach ( (array) ( $record['refunds'] ?? array() ) as $refund ) {
 			if ( is_array( $refund ) ) {
-				self::import_refund( $order, $refund, $map, $restore, $report, $label );
+				self::import_refund( $order, $refund, $items, $map, $restore, $report, $label );
 			}
 		}
 
@@ -527,15 +537,16 @@ class Woo_Orders {
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param \WC_Order           $order   The new parent order.
-	 * @param array<string,mixed> $record  Refund record.
-	 * @param Id_Map              $map     Id map.
-	 * @param Restore_Point       $restore Restore point.
-	 * @param Report              $report  Outcome report.
-	 * @param string              $label   Order label for the report.
+	 * @param \WC_Order                 $order   The new parent order.
+	 * @param array<string,mixed>       $record  Refund record.
+	 * @param array<int,\WC_Order_Item> $items Saved items of the order, by source item id.
+	 * @param Id_Map                    $map     Id map.
+	 * @param Restore_Point             $restore Restore point.
+	 * @param Report                    $report  Outcome report.
+	 * @param string                    $label   Order label for the report.
 	 * @return void
 	 */
-	private static function import_refund( \WC_Order $order, array $record, Id_Map $map, Restore_Point $restore, Report $report, string $label ): void {
+	private static function import_refund( \WC_Order $order, array $record, array $items, Id_Map $map, Restore_Point $restore, Report $report, string $label ): void {
 		try {
 			$refund = new \WC_Order_Refund();
 			$refund->set_parent_id( $order->get_id() );
@@ -552,7 +563,20 @@ class Woo_Orders {
 				$refund->set_date_created( (int) $record['date_created'] );
 			}
 
-			self::add_items( $refund, (array) ( $record['items'] ?? array() ), $map );
+			$lines = (array) ( $record['items'] ?? array() );
+
+			// Which line of the order each refund line gives back, by that line's id here.
+			foreach ( $lines as $index => $line ) {
+				foreach ( (array) ( $line['meta'] ?? array() ) as $key => $pair ) {
+					if ( '_refunded_item_id' === ( $pair['key'] ?? '' ) ) {
+						$item = $items[ (int) $pair['value'] ] ?? null;
+
+						$lines[ $index ]['meta'][ $key ]['value'] = null === $item ? 0 : $item->get_id();
+					}
+				}
+			}
+
+			self::add_items( $refund, $lines, $map );
 			$refund->save();
 		} catch ( \Exception $e ) {
 			$report->add_warning( $label, $e->getMessage() );
@@ -600,9 +624,10 @@ class Woo_Orders {
 	 * @param \WC_Abstract_Order             $order The order or refund.
 	 * @param array<int,array<string,mixed>> $items Item records.
 	 * @param Id_Map                         $map   Id map.
+	 * @param array<int,\WC_Order_Item>      $added Filled with the items added, by source item id.
 	 * @return int Line items whose product is not on this site.
 	 */
-	private static function add_items( \WC_Abstract_Order $order, array $items, Id_Map $map ): int {
+	private static function add_items( \WC_Abstract_Order $order, array $items, Id_Map $map, array &$added = array() ): int {
 		$unresolved = 0;
 
 		foreach ( $items as $record ) {
@@ -632,6 +657,10 @@ class Woo_Orders {
 			$item->set_props( $props );
 			self::add_meta( $item, (array) ( $record['meta'] ?? array() ) );
 			$order->add_item( $item );
+
+			if ( ! empty( $record['id'] ) ) {
+				$added[ (int) $record['id'] ] = $item;
+			}
 		}
 
 		return $unresolved;
@@ -641,12 +670,21 @@ class Woo_Orders {
 	 * Set plain props through their setters, skipping any WooCommerce lacks.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 The status is set as a fact, not as a change: a change refunds a "refunded" order again, gives back coupon uses and calls gateways.
 	 *
 	 * @param \WC_Order           $order The order.
 	 * @param array<string,mixed> $props Prop => value.
 	 * @return void
 	 */
 	private static function set_props( \WC_Order $order, array $props ): void {
+		if ( isset( $props['status'] ) ) {
+			// WooCommerce records a transition, and checks the status exists, only on an object it regards as read.
+			$order->set_object_read( false );
+			$order->set_status( wc_is_order_status( 'wc-' . $props['status'] ) ? (string) $props['status'] : 'pending' );
+			$order->set_object_read( true );
+			unset( $props['status'] );
+		}
+
 		foreach ( self::ORDER_PROPS as $prop ) {
 			if ( array_key_exists( $prop, $props ) && is_callable( array( $order, "set_$prop" ) ) ) {
 				$order->{"set_$prop"}( $props[ $prop ] );
@@ -726,6 +764,13 @@ class Woo_Orders {
 		if ( self::KIND_ORDER === $kind && function_exists( 'wc_get_order' ) ) {
 			foreach ( $ids as $id ) {
 				$order = wc_get_order( $id );
+
+				// The import counted neither, so deleting must not take them off.
+				if ( $order instanceof \WC_Order ) {
+					$order->set_recorded_sales( false );
+					$order->set_recorded_coupon_usage_counts( false );
+					$order->save();
+				}
 
 				if ( $order && $order->delete( true ) ) {
 					++$deleted;

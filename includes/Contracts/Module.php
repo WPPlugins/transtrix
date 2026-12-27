@@ -123,6 +123,49 @@ abstract class Module {
 	}
 
 	/**
+	 * Reference hints for term meta, keyed by the term meta key.
+	 *
+	 * Same notation as reference_hints(). A term image is an attachment id in
+	 * term meta, which has to travel with the package and be remapped on import.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function term_reference_hints(): array {
+		return array();
+	}
+
+	/**
+	 * Post types whose slug does not say which record it is.
+	 *
+	 * An import recognises what is already there by its slug. A plugin that
+	 * titles every booking "booking" makes that match any booking at all, so
+	 * records of these types are recognised by where they came from instead.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string[]
+	 */
+	public function generic_slug_types(): array {
+		return array();
+	}
+
+	/**
+	 * Post type or taxonomy slug => readable label, for when it is not registered.
+	 *
+	 * A type from an inactive plugin has no registered label, so the module card
+	 * would show a raw slug. Registered labels override these.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function type_names(): array {
+		return array();
+	}
+
+	/**
 	 * Post type => count, for the module card.
 	 *
 	 * @since 0.1.0

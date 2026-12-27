@@ -24,6 +24,11 @@ use Transtrix\Fullsite\Layers;
 use Transtrix\Package\Package_Reader;
 use Transtrix\Package\Package_Store;
 use Transtrix\Runner\Object_Query;
+use Transtrix\Settings;
+use Transtrix\Transport\Connection_Key;
+use Transtrix\Transport\Inbox;
+use Transtrix\Transport\Remote_Site;
+use Transtrix\Transport\Send_Task;
 use WP_CLI;
 
 defined( 'ABSPATH' ) || exit;
@@ -453,6 +458,216 @@ class Cli_Command {
 		$this->report_notices( isset( $record['failures'] ) ? (array) $record['failures'] : array() );
 
 		WP_CLI::success( 'Restored. Check the site before deleting the -transtrix-old directories left beside the originals.' );
+	}
+
+	/**
+	 * Send a package straight to another site.
+	 *
+	 * Create a key on the other site first (`wp transtrix receive-key` there,
+	 * or Import > Receive from another site). That site then either imports what
+	 * arrives by itself or holds it for review, as its settings say. An entire
+	 * site it imports by itself replaces everything there.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <package>
+	 * : A package id from the History screen, or the path to a package .zip.
+	 *
+	 * --key=<key>
+	 * : The connection key from the other site.
+	 *
+	 * [--http-user=<user>]
+	 * : Username, when the other site sits behind an HTTP login.
+	 *
+	 * [--http-password=<password>]
+	 * : Its password.
+	 *
+	 * [--yes]
+	 * : Skip the confirmation before an entire site is replaced.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<int,string>    $args       Positional arguments.
+	 * @param array<string,string> $assoc_args Flags.
+	 * @return void
+	 */
+	public function send( $args, $assoc_args ): void {
+		$package_id = (string) $args[0];
+		$copied     = false;
+
+		if ( ! preg_match( '/^[a-f0-9]{32}$/', $package_id ) ) {
+			if ( ! is_readable( $package_id ) ) {
+				WP_CLI::error( 'That package could not be read.' );
+			}
+
+			$source     = $package_id;
+			$package_id = Package_Store::new_id();
+			$target     = Package_Store::path( $package_id );
+
+			if ( is_wp_error( $target ) || ! copy( $source, $target ) ) {
+				WP_CLI::error( 'The package could not be copied into the package folder.' );
+			}
+
+			$copied = true;
+		}
+
+		$path      = Package_Store::path( $package_id );
+		$manifest  = is_wp_error( $path ) ? $path : Package_Reader::peek( $path );
+		$connected = is_wp_error( $manifest ) ? $manifest : Remote_Site::connect(
+			(string) ( $assoc_args['key'] ?? '' ),
+			(string) ( $assoc_args['http-user'] ?? '' ),
+			(string) ( $assoc_args['http-password'] ?? '' ),
+			'full-site' === ( $manifest['kind'] ?? '' ) ? 'full-site' : 'module',
+			(int) filesize( (string) $path )
+		);
+
+		$job    = new Job( '', array() );
+		$task   = new Send_Task( $job->id() );
+		$cursor = is_wp_error( $connected ) ? $connected : $task->plan(
+			array(
+				'package_id'    => $package_id,
+				'connection_id' => (string) $connected['connection_id'],
+				'name'          => wp_basename( (string) $args[0] ) . ( $copied ? '' : '.zip' ),
+			)
+		);
+
+		if ( is_wp_error( $cursor ) ) {
+			if ( $copied ) {
+				Package_Store::delete( $package_id );
+			}
+
+			WP_CLI::error( $cursor->get_error_message() );
+		}
+
+		foreach ( (array) $connected['findings'] as $finding ) {
+			WP_CLI::warning( (string) $finding['message'] );
+		}
+
+		if ( 'full-site' === $cursor['kind'] && ! empty( $connected['remote']['auto'] ) ) {
+			WP_CLI::confirm( sprintf( 'This replaces the whole of %s with this package: database, uploads, themes and plugins. Continue?', $cursor['host'] ), $assoc_args );
+		}
+
+		Step_State::save( $job->id(), $cursor );
+		Job_Store::save(
+			$job,
+			array(
+				'type'       => 'export',
+				'kind'       => (string) $cursor['kind'],
+				'task'       => $task->id(),
+				'phase'      => (string) $cursor['phase'],
+				// A copy made for this send is not a package History should offer.
+				'package_id' => $copied ? '' : $package_id,
+				'size'       => (int) $cursor['total'],
+				'total'      => (int) $cursor['total'],
+				'sent_to'    => (string) $cursor['host'],
+			)
+		);
+
+		$progress = \WP_CLI\Utils\make_progress_bar( 'Sending to ' . $cursor['host'], (int) $cursor['total'] ); // @phpstan-ignore-line
+		$shown    = 0;
+		$error    = '';
+
+		while ( '' === $error ) {
+			$result = Step_Loop::advance( $job->id(), $task );
+
+			if ( is_wp_error( $result ) ) {
+				$error = $result->get_error_message();
+				break;
+			}
+
+			$progress->tick( max( 0, (int) $result['done'] - $shown ) );
+			$shown = (int) $result['done'];
+
+			if ( ! empty( $result['complete'] ) ) {
+				if ( 'complete' !== $result['status'] ) {
+					$error = 'The send was stopped before it finished. Check the History screen for the reason.';
+				}
+
+				break;
+			}
+
+			if ( ! empty( $result['detail']['stalled'] ) ) {
+				// No browser is waiting, so this is the one place a pause belongs.
+				if ( (int) $result['detail']['stalls'] >= 6 ) {
+					$error = (string) $result['detail']['message'];
+					Job_Store::cancel( $job->id() );
+					Step_Loop::abandon( $job->id(), $task );
+					break;
+				}
+
+				sleep( min( 30, 2 ** (int) $result['detail']['stalls'] ) );
+			}
+		}
+
+		$progress->finish();
+
+		if ( $copied ) {
+			Package_Store::delete( $package_id );
+		}
+
+		if ( '' !== $error ) {
+			WP_CLI::error( $error );
+		}
+
+		$record = (array) Job_Store::get( $job->id() );
+
+		if ( ! empty( $record['imported'] ) ) {
+			WP_CLI::success( sprintf( 'Sent to %s and imported there.', $cursor['host'] ) );
+			return;
+		}
+
+		if ( ! empty( $record['held'] ) ) {
+			WP_CLI::warning( sprintf( 'It was not imported there: %s', $record['held'] ) );
+		}
+
+		WP_CLI::success( sprintf( 'Delivered to %s. It waits there for review, under Transtrix > Import.', $cursor['host'] ) );
+	}
+
+	/**
+	 * Create the connection key another site needs to send to this one.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--cancel]
+	 * : Cancel the current key instead, and drop anything arriving with it.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @subcommand receive-key
+	 *
+	 * @param array<int,string>    $args       Positional arguments.
+	 * @param array<string,string> $assoc_args Flags.
+	 * @return void
+	 */
+	public function receive_key( $args, $assoc_args ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- WP-CLI always passes both.
+		$current = Connection_Key::current();
+
+		if ( null !== $current && '' !== (string) $current['upload_id'] ) {
+			Inbox::discard( (string) $current['upload_id'] );
+			Job_Store::fail_upload( (string) $current['upload_id'], 'The connection key was replaced or cancelled.' );
+		}
+
+		if ( isset( $assoc_args['cancel'] ) ) {
+			Connection_Key::forget();
+			WP_CLI::success( 'The connection key was cancelled.' );
+
+			return;
+		}
+
+		if ( ! Settings::get( 'allow_receive' ) ) {
+			WP_CLI::error( 'Receiving from another site is turned off in Transtrix > Settings.' );
+		}
+
+		/** This filter is documented in includes/Rest/Controllers/Receive.php */
+		$rest_base = (string) apply_filters( 'transtrix_receive_url', rest_url() );
+		$key       = Connection_Key::create( get_current_user_id(), $rest_base, (int) Settings::get( 'key_lifetime_minutes' ) );
+
+		if ( 0 === get_current_user_id() && Settings::get( 'auto_import' ) ) {
+			WP_CLI::warning( 'Created without --user, so what arrives will wait for review. Add --user=<administrator> for it to be imported automatically.' );
+		}
+
+		WP_CLI::log( $key['text'] );
+		WP_CLI::success( $key['expires_at'] ? sprintf( 'Works for any number of sends until %s. Paste it on the other site.', wp_date( 'H:i', (int) $key['expires_at'] ) ) : 'Works for any number of sends until you cancel it (wp transtrix receive-key --cancel). Paste it on the other site.' );
 	}
 
 	/**

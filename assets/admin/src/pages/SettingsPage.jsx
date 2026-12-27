@@ -26,7 +26,7 @@ const StorageGrid = styled.div`
 	align-items: start;
 
 	@media ( max-width: ${ theme.breakpoints.medium } ) {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax( 0, 1fr );
 	}
 `;
 
@@ -42,7 +42,7 @@ const SettingsPage = () => {
 	}, [ data, form ] );
 
 	if ( isLoading || ! form ) {
-		return <FormSkeleton sections={ 4 } />;
+		return <FormSkeleton sections={ 5 } />;
 	}
 
 	const set = ( key, value ) =>
@@ -102,6 +102,132 @@ const SettingsPage = () => {
 							</Select>
 						</Field>
 					</Card>
+				</Section>
+
+				<Section
+					title={ __( 'Sending and receiving', 'transtrix' ) }
+					sub={ __(
+						'How an export leaves this site, and whether another site may send to this one.',
+						'transtrix'
+					) }
+				>
+					<Card>
+						<StorageGrid
+							style={ {
+								gridTemplateColumns:
+									'minmax( 0, 300px ) minmax( 0, 220px )',
+							} }
+						>
+							<Field
+								label={ __( 'Send exports to', 'transtrix' ) }
+								htmlFor="transtrix-send-default"
+								hint={ __(
+									'The choice each export leads with. Either one can still be picked every time.',
+									'transtrix'
+								) }
+							>
+								<Select
+									id="transtrix-send-default"
+									value={ form.send_default }
+									onChange={ ( event ) =>
+										set(
+											'send_default',
+											event.target.value
+										)
+									}
+								>
+									<option value="site">
+										{ __(
+											'Another site (recommended)',
+											'transtrix'
+										) }
+									</option>
+									<option value="file">
+										{ __( 'A package file', 'transtrix' ) }
+									</option>
+								</Select>
+							</Field>
+							<Field
+								label={ __(
+									'Connection keys expire after',
+									'transtrix'
+								) }
+								htmlFor="transtrix-key-life"
+								hint={
+									0 === form.key_lifetime_minutes
+										? __(
+												'The key keeps working until you cancel it on the Import screen. Anyone who gets hold of it can send to this site, and with automatic import change it, until then.',
+												'transtrix'
+										  )
+										: __(
+												'Until then a key works for any number of sends. Cancel it on the Import screen any time.',
+												'transtrix'
+										  )
+								}
+							>
+								<Select
+									id="transtrix-key-life"
+									value={ form.key_lifetime_minutes }
+									onChange={ ( event ) =>
+										set(
+											'key_lifetime_minutes',
+											Number( event.target.value )
+										)
+									}
+								>
+									<option value="15">
+										{ __( '15 minutes', 'transtrix' ) }
+									</option>
+									<option value="30">
+										{ __( '30 minutes', 'transtrix' ) }
+									</option>
+									<option value="60">
+										{ __( '1 hour', 'transtrix' ) }
+									</option>
+									<option value="480">
+										{ __( '8 hours', 'transtrix' ) }
+									</option>
+									<option value="1440">
+										{ __( '24 hours', 'transtrix' ) }
+									</option>
+									<option value="0">
+										{ __( 'Never', 'transtrix' ) }
+									</option>
+								</Select>
+							</Field>
+						</StorageGrid>
+					</Card>
+					<OptionList style={ { marginTop: 16 } }>
+						<OptionRow
+							title={ __(
+								'Let another site send to this one',
+								'transtrix'
+							) }
+							description={ __(
+								'Turning this off stops every connection key at once, including keys already created. Uploading a package still works.',
+								'transtrix'
+							) }
+							checked={ !! form.allow_receive }
+							onChange={ ( event ) =>
+								set( 'allow_receive', event.target.checked )
+							}
+						/>
+						<OptionRow
+							title={ __(
+								'Import what arrives automatically',
+								'transtrix'
+							) }
+							description={ __(
+								'On: content is added with the rule above for items already here, and an entire site replaces this one, as soon as it arrives. A connection key is then all it takes to change this site. Off: everything waits on the Import screen for you to review.',
+								'transtrix'
+							) }
+							checked={ !! form.auto_import }
+							disabled={ ! form.allow_receive }
+							onChange={ ( event ) =>
+								set( 'auto_import', event.target.checked )
+							}
+						/>
+					</OptionList>
 				</Section>
 
 				<Section title={ __( 'Storage', 'transtrix' ) }>
@@ -250,6 +376,10 @@ const SettingsPage = () => {
 								full_site_packages: form.full_site_packages,
 								capability: form.capability,
 								delete_on_uninstall: form.delete_on_uninstall,
+								send_default: form.send_default,
+								key_lifetime_minutes: form.key_lifetime_minutes,
+								allow_receive: form.allow_receive,
+								auto_import: form.auto_import,
 							} )
 						}
 					>

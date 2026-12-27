@@ -8,6 +8,7 @@
 namespace Transtrix;
 
 use Transtrix\Admin\Admin_Page;
+use Transtrix\Admin\Deactivation_Form;
 use Transtrix\Contracts\Module;
 use Transtrix\Fullsite\Full_Site_Restorer;
 use Transtrix\Fullsite\Tasks;
@@ -18,6 +19,8 @@ use Transtrix\Package\Package_Store;
 use Transtrix\Rest\Controllers;
 use Transtrix\Runner\Job_Store;
 use Transtrix\Registry\Module_Registry;
+use Transtrix\Transport\Connection_Key;
+use Transtrix\Transport\Inbox;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -79,6 +82,7 @@ final class Plugin {
 	 * Hook everything up.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Styles the deactivation form.
 	 *
 	 * @return void
 	 */
@@ -106,6 +110,12 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			( new Admin_Page() )->register();
+
+			$fs = transtrix_fs();
+
+			if ( null !== $fs ) {
+				( new Deactivation_Form() )->register( $fs );
+			}
 		}
 	}
 
@@ -116,6 +126,7 @@ final class Plugin {
 	 * shows a run as 'running' after its tab went away.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Clears an expired connection key.
 	 *
 	 * @return void
 	 */
@@ -136,6 +147,19 @@ final class Plugin {
 		}
 		Restore_Point::expire( (int) Settings::get( 'restore_retention_days' ) );
 		Job_Store::prune_full_site( (int) Settings::get( 'full_site_packages' ) );
+
+		// A key nobody used: drop it, and anything it was half way through carrying.
+		$expired = Connection_Key::expired();
+
+		if ( null !== $expired ) {
+			if ( '' !== (string) ( $expired['upload_id'] ?? '' ) ) {
+				Inbox::discard( (string) $expired['upload_id'] );
+				Job_Store::fail_upload( (string) $expired['upload_id'], __( 'The connection key expired before the other site finished sending.', 'transtrix' ) );
+			}
+
+			Connection_Key::forget();
+		}
+
 		Package_Store::sweep_parts();
 		Package_Reader::sweep_stale();
 		Package_Store::sweep_unused( Job_Store::package_ids() );
@@ -148,6 +172,7 @@ final class Plugin {
 	 * thin adapter over an engine call WP-CLI can make too.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Registers the Receive and Send controllers.
 	 *
 	 * @return void
 	 */
@@ -161,6 +186,8 @@ final class Plugin {
 			new Controllers\History(),
 			new Controllers\Settings(),
 			new Controllers\Fullsite(),
+			new Controllers\Receive(),
+			new Controllers\Send(),
 		);
 
 		foreach ( $controllers as $controller ) {

@@ -24,12 +24,15 @@ const RING = 2 * Math.PI * 42;
  * @param {string}   props.direction       'export' (site → zip) or 'import' (zip → site).
  * @param {string}   props.logo            Source id for SourceLogo; omit for the animated Transtrix logo.
  * @param {string}   props.sceneLabel      Name on the site card.
+ * @param {string}   props.target          The other site, when sending to one: the scene shows a
+ *                                         second site where it otherwise shows the .zip.
  * @param {Object}   props.text            Copy: confirmTitle, confirmLead, confirmLabel,
  *                                         runTitle, runLead, doneTitle, doneLead,
  *                                         failTitle, failLead.
  * @param {string}   props.tone            Confirm button variant: 'primary' | 'danger'.
  * @param {Array}    props.rows            Confirm checklist: [ { key, label, tag, warn } ].
  * @param {*}        props.confirmNote     Shown under the checklist.
+ * @param {*}        props.before          Shown above the checklist on the confirm step.
  * @param {*}        props.body            Replaces the checklist on the confirm step
  *                                         (e.g. choices and a live preview).
  * @param {boolean}  props.confirmDisabled Confirm button unavailable.
@@ -42,6 +45,8 @@ const RING = 2 * Math.PI * 42;
  * @param {*}        props.actions         Done-step buttons.
  * @param {*}        props.footer          Done-step small print (e.g. an undo link).
  * @param {Object}   props.error           Error, on the failed step.
+ * @param {string}   props.retryLabel      Failed-step retry button; default "Try again".
+ * @param {*}        props.failExtra       Failed-step button between Close and retry.
  * @param {Function} props.onConfirm
  * @param {Function} props.onClose
  * @param {Function} props.onRetry
@@ -51,10 +56,12 @@ const JobModal = ( {
 	direction = 'export',
 	logo,
 	sceneLabel,
+	target,
 	text,
 	tone = 'primary',
 	rows = [],
 	confirmNote,
+	before,
 	body,
 	confirmDisabled = false,
 	cancelLabel,
@@ -65,6 +72,8 @@ const JobModal = ( {
 	actions,
 	footer,
 	error,
+	retryLabel,
+	failExtra,
 	onConfirm,
 	onClose,
 	onRetry,
@@ -188,6 +197,7 @@ const JobModal = ( {
 							</Title>
 							<Lead>{ text.confirmLead }</Lead>
 						</Center>
+						{ before }
 						{ body }
 						<List hidden={ !! body }>
 							{ rows.map( ( row ) => (
@@ -283,7 +293,25 @@ const JobModal = ( {
 												__( 'Item', 'transtrix' ) }
 										</Fly>
 									) ) }
+								{ target && (
+									<Target
+										className={ `zip ${
+											sealing ? 'closed' : ''
+										}` }
+									>
+										<span
+											className="fill"
+											style={ { height: `${ pct }%` } }
+										/>
+										<i />
+										<i className="big" />
+										<i />
+										<i />
+										<small>{ target }</small>
+									</Target>
+								) }
 								<Zip
+									hidden={ !! target }
 									className={ `zip ${
 										sealing ? 'closed' : ''
 									}` }
@@ -464,6 +492,7 @@ const JobModal = ( {
 							<Button onClick={ onClose }>
 								{ __( 'Close', 'transtrix' ) }
 							</Button>
+							{ failExtra }
 							{ onRetry && (
 								<Button
 									data-primary
@@ -471,7 +500,8 @@ const JobModal = ( {
 									onClick={ onRetry }
 								>
 									<Icon name="arrow-path" />
-									{ __( 'Try again', 'transtrix' ) }
+									{ retryLabel ||
+										__( 'Try again', 'transtrix' ) }
 								</Button>
 							) }
 						</ButtonRow>
@@ -997,6 +1027,69 @@ const Site = styled.div`
 `;
 
 /*
+ * The other site, drawn like this one, filling up as the work moves across.
+ */
+const Target = styled.div`
+	position: absolute;
+	right: 14px;
+	top: 50%;
+	transform: translateY( -60% );
+	width: 104px;
+	border: 1px solid ${ theme.colors.border };
+	border-radius: 8px;
+	background: #fff;
+	padding: 6px;
+	display: grid;
+	gap: 4px;
+	overflow: hidden;
+	transition: border-color 300ms;
+
+	i,
+	small {
+		position: relative;
+	}
+
+	i {
+		display: block;
+		height: 10px;
+		border-radius: 3px;
+		background: ${ theme.colors.muted };
+	}
+
+	i:first-of-type {
+		background: ${ theme.colors.primary };
+	}
+
+	i.big {
+		height: 28px;
+		background: ${ theme.colors.accentWash };
+	}
+
+	small {
+		font-size: 10px;
+		color: ${ theme.colors.mutedFg };
+		text-align: center;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.fill {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background: ${ theme.colors.accentWash };
+		opacity: 0.6;
+		transition: height 400ms;
+	}
+
+	&.closed {
+		border-color: ${ theme.status.ok.fg };
+	}
+`;
+
+/*
  * A light sweeping down the site card while the file list is built.
  */
 const Beam = styled.span`
@@ -1078,6 +1171,10 @@ const Fly = styled.span`
  * and where they are going.
  */
 const Zip = styled.div`
+	&[hidden] {
+		display: none;
+	}
+
 	position: absolute;
 	right: 14px;
 	top: 50%;

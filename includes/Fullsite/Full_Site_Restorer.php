@@ -43,7 +43,7 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Prefix temporary tables take while they are being filled.
 	 */
-	const TMP_PREFIX = 'transtrix_tmp_';
+	const TMP_PREFIX = Db_Dumper::TMP_PREFIX;
 
 	/**
 	 * Rows per INSERT. Kept with BATCH_BYTES well under the 4MB
@@ -370,10 +370,11 @@ class Full_Site_Restorer implements Steppable {
 	/**
 	 * Drop the temporary tables and staged directories.
 	 *
-	 * Safe to call at any point before the swap, which is the only window in
-	 * which cancellation is offered.
+	 * Safe to call at any point: a swap that did not get to the end is undone,
+	 * and one that did leaves nothing here to drop.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Undoes a half-finished swap.
 	 *
 	 * @param array<string,mixed> $cursor Cursor.
 	 * @return void
@@ -382,6 +383,13 @@ class Full_Site_Restorer implements Steppable {
 		global $wpdb;
 
 		self::defer_foreign_keys();
+
+		$this->dirs = isset( $cursor['dirs'] ) && is_array( $cursor['dirs'] ) ? $cursor['dirs'] : self::resolve_dirs();
+
+		// It died between the folders and the tables: put the folders back.
+		if ( ! empty( $cursor['aside'] ) && self::is_swap_unfinished( $cursor ) ) {
+			$this->unswap_dirs( $cursor );
+		}
 
 		// Every temp table, not only the ones the cursor knows: a step that died
 		// before saving may have created one, and it holds a copy of the users.
@@ -395,8 +403,6 @@ class Full_Site_Restorer implements Steppable {
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- a query WordPress has no API for; nothing to cache.
 		}
 
-		$this->dirs = isset( $cursor['dirs'] ) && is_array( $cursor['dirs'] ) ? $cursor['dirs'] : self::resolve_dirs();
-
 		foreach ( array( 'uploads', 'themes', 'plugins' ) as $what ) {
 			$stage = $this->stage_dir( $what );
 
@@ -407,7 +413,27 @@ class Full_Site_Restorer implements Steppable {
 	}
 
 	/**
-	 * Once the swap starts there is no going back.
+	 * Whether a restored table or folder is still waiting to go live.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<string,mixed> $cursor Cursor.
+	 * @return bool
+	 */
+	private static function is_swap_unfinished( array $cursor ): bool {
+		global $wpdb;
+
+		foreach ( (array) ( $cursor['tables'] ?? array() ) as $temp ) {
+			if ( null !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( (string) $temp ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a query WordPress has no API for; nothing to cache.
+				return true;
+			}
+		}
+
+		return array() !== array_filter( (array) ( $cursor['staged'] ?? array() ), 'is_dir' );
+	}
+
+	/**
+	 * A swap under way is finished or undone by the run itself, never cancelled.
 	 *
 	 * @since 0.1.0
 	 *
@@ -603,9 +629,14 @@ class Full_Site_Restorer implements Steppable {
 		}
 
 		$live = $this->retarget_name( (string) $payload['table'], (string) $cursor['source_prefix'], $wpdb->prefix );
-		$temp = self::TMP_PREFIX . $live;
+		$temp = self::TMP_PREFIX . self::fit( $live );
 
-		if ( ! self::valid_table( (string) $payload['table'] ) || ! self::valid_table( $temp ) || 0 !== strpos( $live, $wpdb->prefix ) ) {
+		// A package made after an earlier restore may carry what that moved aside.
+		if ( Db_Dumper::is_own( $live ) ) {
+			return $cursor;
+		}
+
+		if ( ! self::valid_table( (string) $payload['table'] ) || ! self::valid_table( $live ) || 0 !== strpos( $live, $wpdb->prefix ) ) {
 			return new WP_Error( 'transtrix_table_name_invalid', __( 'A table name in the package is not valid.', 'transtrix' ) );
 		}
 
@@ -637,6 +668,15 @@ class Full_Site_Restorer implements Steppable {
 				continue;
 			}
 
+			$binary = array();
+
+			foreach ( $row as $column => $value ) {
+				if ( is_array( $value ) ) {
+					$binary[ $column ] = (string) base64_decode( (string) ( $value['base64'] ?? '' ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- how Full_Site_Exporter writes a value JSON cannot hold.
+					$row[ $column ]    = '';
+				}
+			}
+
 			if ( array() !== $rewrites ) {
 				// Per value, never across the statement: only a value still
 				// carries its serialized shape, and only Serialized_Replacer
@@ -646,7 +686,7 @@ class Full_Site_Restorer implements Steppable {
 				}
 			}
 
-			$row = $this->retarget_row( $row, $live, (string) $cursor['source_prefix'] );
+			$row = $this->retarget_row( $binary + $row, $live, (string) $cursor['source_prefix'] );
 
 			$batch[] = $row;
 			$bytes  += strlen( implode( '', array_map( 'strval', $row ) ) );
@@ -926,6 +966,23 @@ class Full_Site_Restorer implements Steppable {
 	}
 
 	/**
+	 * A table name short enough to carry TMP_PREFIX or OLD_SUFFIX.
+	 *
+	 * MySQL allows 64 characters. A longer result keeps its start, which is what
+	 * cleanup() looks for, and a hash in place of the rest.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $name Table name.
+	 * @return string
+	 */
+	private static function fit( string $name ): string {
+		$room = 64 - max( strlen( self::TMP_PREFIX ), strlen( Db_Dumper::OLD_SUFFIX ) );
+
+		return strlen( $name ) <= $room ? $name : substr( $name, 0, $room - 9 ) . '_' . substr( md5( $name ), 0, 8 );
+	}
+
+	/**
 	 * Drop the names from a CREATE TABLE's constraints.
 	 *
 	 * A table is restored under a temporary name and swapped in at the end, so
@@ -970,7 +1027,7 @@ class Full_Site_Restorer implements Steppable {
 					return $found[0];
 				}
 
-				$temp = self::TMP_PREFIX . $this->retarget_name( $found[1], $source_prefix, $wpdb->prefix );
+				$temp = self::TMP_PREFIX . self::fit( $this->retarget_name( $found[1], $source_prefix, $wpdb->prefix ) );
 
 				return self::valid_table( $temp ) ? 'REFERENCES `' . $temp . '`' : $found[0];
 			},
@@ -1244,7 +1301,9 @@ class Full_Site_Restorer implements Steppable {
 	 *
 	 * The tables go in one statement because MySQL makes a multi-table RENAME
 	 * atomic: either every table is the new one or every table is the old one,
-	 * and no request in between sees a half-restored site.
+	 * and no request in between sees a half-restored site. The directories go
+	 * first, because they can be moved back and a renamed database should not
+	 * have to be: when either part fails, the site is as it was.
 	 *
 	 * @since 0.1.0
 	 *
@@ -1292,23 +1351,32 @@ class Full_Site_Restorer implements Steppable {
 
 		$tables = $pending;
 
+		foreach ( $tables as $live => $temp ) {
+			if ( ! self::valid_table( (string) $live ) || 0 !== strpos( (string) $live, $wpdb->prefix ) ) {
+				return new WP_Error( 'transtrix_table_name_invalid', __( 'A table name in the package is not valid.', 'transtrix' ) );
+			}
+		}
+
+		$cursor = $this->swap_dirs( $cursor );
+
+		if ( is_wp_error( $cursor ) ) {
+			return $cursor;
+		}
+
 		if ( array() !== $tables ) {
 			$pairs = array();
 
 			foreach ( $tables as $live => $temp ) {
 				$live = (string) $live;
 				$temp = (string) $temp;
+				$old  = self::fit( $live ) . Db_Dumper::OLD_SUFFIX;
 
-				if ( ! self::valid_table( $live . '_transtrix_old' ) || ! self::valid_table( $temp ) || 0 !== strpos( $live, $wpdb->prefix ) ) {
-					return new WP_Error( 'transtrix_table_name_invalid', __( 'A table name in the package is not valid.', 'transtrix' ) );
-				}
-
-				$wpdb->query( 'DROP TABLE IF EXISTS `' . $live . '_transtrix_old`' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter -- identifier validated by valid_table().
+				$wpdb->query( 'DROP TABLE IF EXISTS `' . $old . '`' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter -- identifier validated by valid_table().
 
 				$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $live ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL -- identifiers are validated plain names or the plugin's own; values are prepared.
 
 				if ( $exists ) {
-					$pairs[] = '`' . $live . '` TO `' . $live . '_transtrix_old`';
+					$pairs[] = '`' . $live . '` TO `' . $old . '`';
 				}
 
 				$pairs[] = '`' . $temp . '` TO `' . $live . '`';
@@ -1330,6 +1398,8 @@ class Full_Site_Restorer implements Steppable {
 				$renamed = $wpdb->query( 'RENAME TABLE ' . implode( ', ', $pairs ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter -- identifiers validated by valid_table().
 
 				if ( false === $renamed ) {
+					$this->unswap_dirs( $cursor );
+
 					return new WP_Error( 'transtrix_swap_failed', __( 'The restored tables could not be put into place. Nothing was changed.', 'transtrix' ) );
 				}
 			}
@@ -1343,55 +1413,111 @@ class Full_Site_Restorer implements Steppable {
 			Step_State::save( $this->job_id, $cursor );
 		}
 
-		foreach ( (array) $cursor['staged'] as $what => $staged ) {
-			$live = $this->live_dir( (string) $what );
-
-			if ( '' === $live || ! is_dir( $staged ) ) {
-				continue;
-			}
-
-			// The old directory is moved aside rather than deleted, so a restore
-			// that turns out to be the wrong archive is still recoverable by
-			// hand for as long as the site owner leaves it there. Its name is
-			// unguessable and it is closed to the web: it may hold the very
-			// plugin code the restore was run to get rid of.
-			$aside = $live . '-transtrix-old-' . gmdate( 'Ymd' ) . '-' . wp_generate_password( 12, false, false );
-
-			if ( is_dir( $live ) ) {
-				if ( ! rename( $live, $aside ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
-					return new WP_Error( 'transtrix_swap_failed', __( 'The restored files could not be put into place. Check that the uploads, themes and plugins folders are writable, then restore again.', 'transtrix' ) );
-				}
-
+		foreach ( (array) ( $cursor['aside'] ?? array() ) as $aside ) {
+			if ( is_dir( $aside ) ) {
 				\Transtrix\Package\Package_Store::guard( trailingslashit( $aside ) );
-			}
-
-			if ( ! rename( $staged, $live ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
-				if ( is_dir( $aside ) ) {
-					rename( $aside, $live ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
-				}
-
-				return new WP_Error( 'transtrix_swap_failed', __( 'The restored files could not be put into place. Check that the uploads, themes and plugins folders are writable, then restore again.', 'transtrix' ) );
-			}
-
-			// What belongs to this site, not the package, comes back from the
-			// folder moved aside: the package store (never archived) and this
-			// plugin itself (never restored over). Without it the restore
-			// strands every stored package and removes the plugin running it.
-			$keep = array(
-				'uploads' => '/' . \Transtrix\Package\Package_Store::DIRNAME,
-				'plugins' => '/' . dirname( plugin_basename( TRANSTRIX_FILE ) ),
-			);
-
-			$back = isset( $keep[ $what ] ) ? $keep[ $what ] : '';
-
-			if ( '' !== $back && file_exists( $aside . $back ) && ! file_exists( $live . $back ) ) {
-				rename( $aside . $back, $live . $back ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
 			}
 		}
 
 		$cursor['phase'] = self::PHASE_DONE;
 
 		return $cursor;
+	}
+
+	/**
+	 * Move every staged directory into place, or none of them.
+	 *
+	 * The old directory is moved aside rather than deleted, so a restore that
+	 * turns out to be the wrong archive is still recoverable by hand for as long
+	 * as the site owner leaves it there. Its name is unguessable: it may hold the
+	 * very plugin code the restore was run to get rid of. It is saved before
+	 * anything moves, so a run that died half way still knows where the old
+	 * files are.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<string,mixed> $cursor Cursor.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	private function swap_dirs( array $cursor ) {
+		if ( ! isset( $cursor['aside'] ) ) {
+			$cursor['aside'] = array();
+
+			foreach ( array_keys( (array) $cursor['staged'] ) as $what ) {
+				$live = $this->live_dir( (string) $what );
+
+				if ( '' !== $live ) {
+					$cursor['aside'][ $what ] = $live . '-transtrix-old-' . gmdate( 'Ymd' ) . '-' . wp_generate_password( 12, false, false );
+				}
+			}
+
+			Step_State::save( $this->job_id, $cursor );
+		}
+
+		foreach ( $cursor['aside'] as $what => $aside ) {
+			$live   = $this->live_dir( (string) $what );
+			$staged = (string) $cursor['staged'][ $what ];
+
+			if ( is_dir( $staged ) && ( ( is_dir( $live ) && ! rename( $live, $aside ) ) || ! rename( $staged, $live ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
+				$this->unswap_dirs( $cursor );
+
+				return new WP_Error( 'transtrix_swap_failed', __( 'The restored files could not be put into place, so your site was not changed. Check that the uploads, themes and plugins folders are writable, then restore again.', 'transtrix' ) );
+			}
+
+			$this->move_kept( (string) $what, $aside, $live );
+		}
+
+		return $cursor;
+	}
+
+	/**
+	 * Put the directories swap_dirs() moved back where they were.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<string,mixed> $cursor Cursor.
+	 * @return void
+	 */
+	private function unswap_dirs( array $cursor ): void {
+		foreach ( (array) ( $cursor['aside'] ?? array() ) as $what => $aside ) {
+			$live = $this->live_dir( (string) $what );
+
+			if ( ! is_dir( $aside ) ) {
+				continue;
+			}
+
+			if ( is_dir( $live ) ) {
+				$this->move_kept( (string) $what, $live, $aside );
+				rename( $live, (string) $cursor['staged'][ $what ] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
+			}
+
+			rename( $aside, $live ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
+		}
+	}
+
+	/**
+	 * Move what belongs to this site, not the package, between two directories.
+	 *
+	 * The package store is never archived and this plugin is never restored
+	 * over. Left behind, a restore strands every stored package and removes the
+	 * plugin running it.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $what uploads, themes or plugins.
+	 * @param string $from Directory it is in.
+	 * @param string $to   Directory it goes to.
+	 * @return void
+	 */
+	private function move_kept( string $what, string $from, string $to ): void {
+		$keep = array(
+			'uploads' => '/' . \Transtrix\Package\Package_Store::DIRNAME,
+			'plugins' => '/' . dirname( plugin_basename( TRANSTRIX_FILE ) ),
+		);
+
+		if ( isset( $keep[ $what ] ) && file_exists( $from . $keep[ $what ] ) && ! file_exists( $to . $keep[ $what ] ) ) {
+			rename( $from . $keep[ $what ], $to . $keep[ $what ] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- direct file I/O; WP_Filesystem needs credentials a REST request does not have.
+		}
 	}
 
 	/**

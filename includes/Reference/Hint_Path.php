@@ -108,7 +108,8 @@ class Hint_Path {
 		foreach ( $value as $key => $item ) {
 			$new_key = $apply( $key );
 
-			if ( is_array( $new_key ) || is_object( $new_key ) || null === $new_key ) {
+			// A key that names nothing here keeps its number: what counts is the value beside it.
+			if ( is_array( $new_key ) || is_object( $new_key ) || self::is_dropped( $key, $new_key ) ) {
 				$new_key = $key;
 			}
 
@@ -145,15 +146,12 @@ class Hint_Path {
 		}
 
 		if ( '*' === $segment || self::INDEXED === $segment ) {
-			foreach ( $value as $key => $item ) {
-				if ( self::INDEXED === $segment && ! is_int( $key ) ) {
-					continue;
+			return self::map_values(
+				$value,
+				static function ( $item, $key ) use ( $segment, $segments, $apply ) {
+					return self::INDEXED === $segment && ! is_int( $key ) ? $item : self::rewrite_at( $item, $segments, $apply );
 				}
-
-				$value[ $key ] = self::rewrite_at( $item, $segments, $apply );
-			}
-
-			return $value;
+			);
 		}
 
 		if ( ! array_key_exists( $segment, $value ) ) {
@@ -163,6 +161,44 @@ class Hint_Path {
 		$value[ $segment ] = self::rewrite_at( $value[ $segment ], $segments, $apply );
 
 		return $value;
+	}
+
+	/**
+	 * Rewrite each value of an array, leaving out the ids that came back as 0.
+	 *
+	 * A list stays a list: it is numbered again when an entry goes.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array<int|string,mixed> $values The array.
+	 * @param callable                $apply  Receives each value and its key, returns the replacement.
+	 * @return array<int|string,mixed>
+	 */
+	public static function map_values( array $values, callable $apply ): array {
+		$mapped = array();
+
+		foreach ( $values as $key => $item ) {
+			$new = $apply( $item, $key );
+
+			if ( ! self::is_dropped( $item, $new ) ) {
+				$mapped[ $key ] = $new;
+			}
+		}
+
+		return count( $mapped ) < count( $values ) && array_keys( $values ) === range( 0, count( $values ) - 1 ) ? array_values( $mapped ) : $mapped;
+	}
+
+	/**
+	 * Whether a rewrite took an id out: there was one, and now there is 0.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $before Value before.
+	 * @param mixed $after  Value after.
+	 * @return bool
+	 */
+	private static function is_dropped( $before, $after ): bool {
+		return null === $after ? null !== $before : ( 0 === $after || '0' === $after ) && 0 !== $before && '0' !== $before;
 	}
 
 	/**

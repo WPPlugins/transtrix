@@ -40,9 +40,10 @@ class Woo_Hints {
 			'_children'                  => 'post[]',
 
 			// Coupons: product limits are comma lists, category limits arrays.
-			'product_ids'                => 'post[]',
+			// `!`: a limit whose product did not travel must not turn into no limit.
+			'product_ids'                => 'post[]!',
 			'exclude_product_ids'        => 'post[]',
-			'product_categories'         => 'term:product_cat[]',
+			'product_categories'         => 'term:product_cat[]!',
 			'exclude_product_categories' => 'term:product_cat[]',
 		);
 	}

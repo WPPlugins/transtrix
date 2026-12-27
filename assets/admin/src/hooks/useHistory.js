@@ -7,4 +7,6 @@ export const useHistory = ( limit = 20 ) =>
 		queryKey: jobKeys.history( limit ),
 		queryFn: () => fetchHistory( limit ),
 		select: ( data ) => data || [],
+		// Another site can import here while this tab sits in the background.
+		refetchOnWindowFocus: 'always',
 	} );

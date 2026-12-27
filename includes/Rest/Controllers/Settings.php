@@ -11,6 +11,7 @@ use Transtrix\Import\Conflict_Resolver;
 use Transtrix\Package\Package_Store;
 use Transtrix\Runner\Job_Store;
 use Transtrix\Settings as Plugin_Settings;
+use Transtrix\Transport\Connection_Key;
 use WP_REST_Request;
 
 defined( 'ABSPATH' ) || exit;
@@ -102,6 +103,7 @@ class Settings extends Controller {
 	 * The writable settings, as a REST args schema.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Adds the sending and receiving settings.
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
@@ -143,6 +145,40 @@ class Settings extends Controller {
 			),
 			'delete_on_uninstall'    => array(
 				'description'       => __( 'Delete packages, reports and restore points on uninstall.', 'transtrix' ),
+				'type'              => 'boolean',
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'validate_callback' => static function ( $value ) {
+					return is_bool( rest_sanitize_boolean( $value ) );
+				},
+			),
+			'send_default'           => array(
+				'description'       => __( 'Whether an export starts on sending to another site or on building a package file.', 'transtrix' ),
+				'type'              => 'string',
+				'enum'              => array( 'site', 'file' ),
+				'sanitize_callback' => 'sanitize_key',
+				'validate_callback' => static function ( $value ) {
+					return in_array( (string) $value, array( 'site', 'file' ), true );
+				},
+			),
+			'key_lifetime_minutes'   => array(
+				'description'       => __( 'How long a connection key works, in minutes. Zero never expires.', 'transtrix' ),
+				'type'              => 'integer',
+				'enum'              => Connection_Key::LIFETIMES,
+				'sanitize_callback' => 'absint',
+				'validate_callback' => static function ( $value ) {
+					return in_array( (int) $value, Connection_Key::LIFETIMES, true );
+				},
+			),
+			'allow_receive'          => array(
+				'description'       => __( 'Whether another site may send packages to this one.', 'transtrix' ),
+				'type'              => 'boolean',
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'validate_callback' => static function ( $value ) {
+					return is_bool( rest_sanitize_boolean( $value ) );
+				},
+			),
+			'auto_import'            => array(
+				'description'       => __( 'Whether what another site sends is imported as soon as it arrives.', 'transtrix' ),
 				'type'              => 'boolean',
 				'sanitize_callback' => 'rest_sanitize_boolean',
 				'validate_callback' => static function ( $value ) {

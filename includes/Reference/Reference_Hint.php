@@ -66,6 +66,18 @@ class Reference_Hint {
 	private $suffixed = false;
 
 	/**
+	 * Whether the ids limit something, so losing one must not lift the limit.
+	 *
+	 * A coupon restricted to a product that is not on this site is a coupon
+	 * for nothing here. Drop the id and it becomes a coupon for everything.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @var bool
+	 */
+	private $limits = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 0.1.0
@@ -75,12 +87,14 @@ class Reference_Hint {
 	 * @param bool   $is_list  Whether the value holds a list of ids.
 	 * @param string $taxonomy Taxonomy a term hint is confined to, or ''.
 	 * @param bool   $suffixed Whether an id may carry a kept `_<number>` suffix.
+	 * @param bool   $limits   Whether the ids limit something (see $limits).
 	 */
-	public function __construct( string $type, bool $is_list = false, string $taxonomy = '', bool $suffixed = false ) {
+	public function __construct( string $type, bool $is_list = false, string $taxonomy = '', bool $suffixed = false, bool $limits = false ) {
 		$this->type     = $type;
 		$this->is_list  = $is_list;
 		$this->taxonomy = $taxonomy;
 		$this->suffixed = $suffixed;
+		$this->limits   = $limits;
 	}
 
 	/**
@@ -93,6 +107,8 @@ class Reference_Hint {
 	 * @return Reference_Hint|null Null when the type is not recognised.
 	 */
 	public static function from( string $notation ): ?Reference_Hint {
+		$limits   = ( '!' === substr( $notation, -1 ) );
+		$notation = $limits ? substr( $notation, 0, -1 ) : $notation;
 		$is_list  = ( '[]' === substr( $notation, -2 ) );
 		$type     = $is_list ? substr( $notation, 0, -2 ) : $notation;
 		$suffixed = ( '^' === substr( $type, -1 ) );
@@ -120,7 +136,7 @@ class Reference_Hint {
 			return null;
 		}
 
-		return new self( $type, $is_list, $taxonomy, $suffixed );
+		return new self( $type, $is_list, $taxonomy, $suffixed, $limits );
 	}
 
 	/**
@@ -157,6 +173,17 @@ class Reference_Hint {
 	}
 
 	/**
+	 * Whether the ids limit something, so an unresolved one must keep matching nothing.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool
+	 */
+	public function limits(): bool {
+		return $this->limits;
+	}
+
+	/**
 	 * The object type used as the Id_Map bucket.
 	 *
 	 * Attachments are posts: an attachment id and a post id share one id space,
@@ -189,14 +216,15 @@ class Reference_Hint {
 	 * and sometimes just keys, and the export already decided which by
 	 * carrying only the real terms. An id that is not in the map is therefore
 	 * not a term that went missing; it was never a reference. Warning about it
-	 * would bury the real warnings under noise.
+	 * would bury the real warnings under noise. A list of such ids is only ever
+	 * terms, so there an unresolved one is reported.
 	 *
 	 * @since 0.1.0
 	 *
 	 * @return bool
 	 */
 	public function reports_unresolved(): bool {
-		return ! ( self::TYPE_TERM === $this->type && '' !== $this->taxonomy );
+		return $this->is_list || ! ( self::TYPE_TERM === $this->type && '' !== $this->taxonomy );
 	}
 
 	/**

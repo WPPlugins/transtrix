@@ -77,6 +77,13 @@ class Restore_Point {
 	private $updated_meta = array();
 
 	/**
+	 * Pre-import terms of posts this import updates: post id => taxonomy => term ids.
+	 *
+	 * @var array<int,array<string,int[]>>
+	 */
+	private $updated_terms = array();
+
+	/**
 	 * Options as they were before the import changed them, name => value.
 	 *
 	 * False means the option did not exist and is deleted on rollback.
@@ -101,6 +108,13 @@ class Restore_Point {
 	 * @var array<string,int[]>
 	 */
 	private $created_objects = array();
+
+	/**
+	 * Created post ids as a lookup, built when an undo starts.
+	 *
+	 * @var array<int,int>|null
+	 */
+	private $created_lookup = null;
 
 	/**
 	 * Constructor.
@@ -196,6 +210,15 @@ class Restore_Point {
 		if ( is_array( $post ) ) {
 			$this->updated_posts[ $post_id ] = $post;
 			$this->updated_meta[ $post_id ]  = get_post_meta( $post_id );
+			$this->updated_terms[ $post_id ] = array();
+
+			foreach ( get_object_taxonomies( (string) $post['post_type'] ) as $taxonomy ) {
+				$terms = wp_get_object_terms( $post_id, $taxonomy, array( 'fields' => 'ids' ) );
+
+				if ( ! is_wp_error( $terms ) ) {
+					$this->updated_terms[ $post_id ][ $taxonomy ] = array_map( 'intval', $terms );
+				}
+			}
 		}
 	}
 
@@ -268,8 +291,9 @@ class Restore_Point {
 
 			foreach ( $post_ids as $post_id ) {
 				$part[ $post_id ] = array(
-					'post' => $this->updated_posts[ $post_id ],
-					'meta' => isset( $this->updated_meta[ $post_id ] ) ? $this->updated_meta[ $post_id ] : array(),
+					'post'  => $this->updated_posts[ $post_id ],
+					'meta'  => isset( $this->updated_meta[ $post_id ] ) ? $this->updated_meta[ $post_id ] : array(),
+					'terms' => isset( $this->updated_terms[ $post_id ] ) ? $this->updated_terms[ $post_id ] : array(),
 				);
 			}
 
@@ -387,6 +411,7 @@ class Restore_Point {
 			foreach ( (array) get_option( $restore->part_option( $index ), array() ) as $post_id => $copy ) {
 				$restore->updated_posts[ $post_id ] = $copy['post'] ?? array();
 				$restore->updated_meta[ $post_id ]  = $copy['meta'] ?? array();
+				$restore->updated_terms[ $post_id ] = $copy['terms'] ?? array();
 			}
 		}
 
@@ -423,11 +448,15 @@ class Restore_Point {
 			}
 		}
 
+		add_filter( 'pre_delete_post', array( $this, 'keep_unrelated' ), 10, 2 );
+
 		foreach ( array_reverse( $this->created_posts ) as $post_id ) {
 			if ( wp_delete_post( (int) $post_id, true ) ) {
 				++$undone['posts_deleted'];
 			}
 		}
+
+		remove_filter( 'pre_delete_post', array( $this, 'keep_unrelated' ), 10 );
 
 		foreach ( $this->created_terms as $taxonomy => $term_ids ) {
 			foreach ( array_reverse( (array) $term_ids ) as $term_id ) {
@@ -443,6 +472,13 @@ class Restore_Point {
 			}
 
 			$this->restore_meta( (int) $post_id );
+
+			foreach ( (array) ( $this->updated_terms[ $post_id ] ?? array() ) as $taxonomy => $term_ids ) {
+				if ( taxonomy_exists( (string) $taxonomy ) ) {
+					wp_set_object_terms( (int) $post_id, array_map( 'intval', (array) $term_ids ), (string) $taxonomy );
+				}
+			}
+
 			++$undone['posts_restored'];
 		}
 
@@ -486,6 +522,31 @@ class Restore_Point {
 		$this->forget();
 
 		return $undone;
+	}
+
+	/**
+	 * Stop a plugin's delete hook from taking down posts this import did not create.
+	 *
+	 * Deleting a trip makes WP Travel Engine delete every package the trip
+	 * names, and one of those may have been on the site all along. Revisions,
+	 * menu items and children of a deleted post go with it as usual.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $delete Null to let the delete run.
+	 * @param mixed $post   Post about to be deleted.
+	 * @return mixed
+	 */
+	public function keep_unrelated( $delete, $post ) {
+		if ( ! $post instanceof \WP_Post || in_array( $post->post_type, array( 'revision', 'nav_menu_item', 'customize_changeset' ), true ) ) {
+			return $delete;
+		}
+
+		if ( null === $this->created_lookup ) {
+			$this->created_lookup = array_flip( $this->created_posts() );
+		}
+
+		return isset( $this->created_lookup[ $post->ID ] ) || isset( $this->created_lookup[ $post->post_parent ] ) ? $delete : false;
 	}
 
 	/**

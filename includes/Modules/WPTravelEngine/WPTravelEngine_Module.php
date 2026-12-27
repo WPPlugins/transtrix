@@ -12,6 +12,7 @@ use Transtrix\Import\Restore_Point;
 use Transtrix\Reference\Id_Map;
 use Transtrix\Result\Report;
 use Transtrix\Runner\Job;
+use Transtrix\Runner\Object_Query;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -179,6 +180,19 @@ class WPTravelEngine_Module extends Module {
 	}
 
 	/**
+	 * Every booking is titled "booking", a payment "Payment", and packages after their duration.
+	 *
+	 * A customer is titled with their email address, which does identify them.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string[]
+	 */
+	public function generic_slug_types(): array {
+		return array( 'booking', 'wte-payments', 'enquiry', 'trip-packages' );
+	}
+
+	/**
 	 * Services and rooms a trip references travel with it.
 	 *
 	 * @since 0.1.0
@@ -250,6 +264,17 @@ class WPTravelEngine_Module extends Module {
 	}
 
 	/**
+	 * Term meta that points at an image: the picture on a destination, activity or trip type.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function term_reference_hints(): array {
+		return array( 'category-image-id' => 'attachment' );
+	}
+
+	/**
 	 * Reference hints.
 	 *
 	 * @since 0.1.0
@@ -261,9 +286,32 @@ class WPTravelEngine_Module extends Module {
 	}
 
 	/**
+	 * Readable names for types this module owns, for when its plugin is inactive.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function type_names(): array {
+		return array(
+			'trip'          => __( 'Trips', 'transtrix' ),
+			'trip-packages' => __( 'Trip packages', 'transtrix' ),
+			'wte-coupon'    => __( 'Coupons', 'transtrix' ),
+			'booking'       => __( 'Bookings', 'transtrix' ),
+			'customer'      => __( 'Customers', 'transtrix' ),
+			'wte-payments'  => __( 'Payments', 'transtrix' ),
+			'enquiry'       => __( 'Enquiries', 'transtrix' ),
+			'destination'   => __( 'Destinations', 'transtrix' ),
+			'activities'    => __( 'Activities', 'transtrix' ),
+			'trip_types'    => __( 'Trip types', 'transtrix' ),
+		);
+	}
+
+	/**
 	 * Counts for the module card.
 	 *
 	 * @since 0.1.0
+	 * @since 1.0.0 Counts every status export includes.
 	 *
 	 * @return array<string,int>
 	 */
@@ -271,9 +319,7 @@ class WPTravelEngine_Module extends Module {
 		$counts = array();
 
 		foreach ( $this->post_types() as $post_type ) {
-			$per_status = wp_count_posts( $post_type );
-
-			$counts[ $post_type ] = isset( $per_status->publish ) ? (int) $per_status->publish : 0;
+			$counts[ $post_type ] = Object_Query::count( $post_type );
 		}
 
 		foreach ( $this->taxonomies() as $taxonomy ) {

@@ -13,13 +13,22 @@ defined( 'ABSPATH' ) || exit;
  * Walks a meta value of any shape and rewrites the ids it contains.
  *
  * Handles scalars, arrays at any depth, serialized strings and JSON strings.
- * An id with no mapping is left exactly as it was and reported as unresolved:
- * a visible broken reference is recoverable, a silently zeroed one is not, and
- * the dry-run screen is built on that list.
+ *
+ * An id with no mapping is taken out and reported as unresolved. Left in, it
+ * would point at whatever holds that number on this site: someone else's page,
+ * the wrong trip on a booking. A single reference becomes 0, a list loses the
+ * entry, and a limit (Reference_Hint::limits()) keeps an id that matches
+ * nothing. An id that may be a plain local key rather than a reference
+ * (Reference_Hint::reports_unresolved()) is left exactly as it was.
  *
  * @since 0.1.0
  */
 class Reference_Walker {
+
+	/**
+	 * An id nothing has, for a limit whose target is not on this site.
+	 */
+	const NOWHERE = PHP_INT_MAX;
 
 	/**
 	 * Ids encountered that had no mapping, collected during a single rewrite.
@@ -36,14 +45,24 @@ class Reference_Walker {
 	private $urls;
 
 	/**
+	 * Whether the ids are this site's own, so one the map lacks may still be right.
+	 *
+	 * @var bool
+	 */
+	private $own_ids;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 0.3.0
+	 * @since 1.0.0 Added `$own_ids`.
 	 *
-	 * @param array<string,int> $urls Source attachment URL => source attachment id.
+	 * @param array<string,int> $urls    Source attachment URL => source attachment id.
+	 * @param bool              $own_ids Keep an id the map lacks when this site has it.
 	 */
-	public function __construct( array $urls = array() ) {
-		$this->urls = $urls;
+	public function __construct( array $urls = array(), bool $own_ids = false ) {
+		$this->urls    = $urls;
+		$this->own_ids = $own_ids;
 	}
 
 	/**
@@ -80,10 +99,12 @@ class Reference_Walker {
 	 */
 	private function walk( $value, Reference_Hint $hint, Id_Map $map ) {
 		if ( is_array( $value ) ) {
-			foreach ( $value as $key => $item ) {
-				$value[ $key ] = $this->walk( $item, $hint, $map );
-			}
-			return $value;
+			return Hint_Path::map_values(
+				$value,
+				function ( $item ) use ( $hint, $map ) {
+					return $this->walk( $item, $hint, $map );
+				}
+			);
 		}
 
 		if ( Reference_Hint::TYPE_ATTACHMENT_URL === $hint->type() ) {
@@ -143,11 +164,15 @@ class Reference_Walker {
 
 		// A plain numeric string is an id stored as text, which is the common case.
 		if ( '' !== $value && ctype_digit( $value ) ) {
-			return (string) $this->remap( (int) $value, $hint, $map );
+			$id = $this->remap( (int) $value, $hint, $map );
+
+			return (int) $value === $id ? $value : (string) $id;
 		}
 
 		if ( $hint->is_suffixed() && 1 === preg_match( '/^(\d+)(_\d+)$/', $value, $parts ) ) {
-			return $this->remap( (int) $parts[1], $hint, $map ) . $parts[2];
+			$id = $this->remap( (int) $parts[1], $hint, $map );
+
+			return 0 === $id ? '0' : $id . $parts[2];
 		}
 
 		// A comma-separated list of ids, which is how more than one plugin
@@ -160,7 +185,7 @@ class Reference_Walker {
 				$remapped[] = $this->remap( (int) $id, $hint, $map );
 			}
 
-			return implode( ',', $remapped );
+			return implode( ',', array_filter( $remapped ) );
 		}
 
 		return $value;
@@ -184,10 +209,9 @@ class Reference_Walker {
 			return $url;
 		}
 
-		$old = (int) $this->urls[ $url ];
-		$new = $this->remap( $old, $hint, $map );
+		$new = $this->remap( (int) $this->urls[ $url ], $hint, $map );
 
-		if ( $new === $old && ! $map->has( $hint->map_bucket(), $old ) ) {
+		if ( 0 === $new ) {
 			return $url;
 		}
 
@@ -214,9 +238,18 @@ class Reference_Walker {
 		$bucket = $hint->map_bucket();
 		$new    = $map->get( $bucket, $id );
 
+		if ( null === $new && $this->own_ids && ( 0 === strpos( $bucket, Reference_Hint::TYPE_TERM ) ? get_term( $id ) instanceof \WP_Term : null !== get_post( $id ) ) ) {
+			return $id;
+		}
+
 		if ( null === $new ) {
 			$this->unresolved[] = $id;
-			return $id;
+
+			if ( ! $hint->reports_unresolved() ) {
+				return $id;
+			}
+
+			return $hint->limits() ? self::NOWHERE : 0;
 		}
 
 		return $new;

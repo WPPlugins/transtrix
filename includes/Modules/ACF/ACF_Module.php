@@ -10,6 +10,7 @@ namespace Transtrix\Modules\ACF;
 use Transtrix\Contracts\Module;
 use Transtrix\Result\Report;
 use Transtrix\Runner\Job;
+use Transtrix\Runner\Object_Query;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -181,6 +182,20 @@ class ACF_Module extends Module {
 	}
 
 	/**
+	 * Readable names for types this module owns, for when its plugin is inactive.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string>
+	 */
+	public function type_names(): array {
+		return array(
+			'acf-field-group' => __( 'Field groups', 'transtrix' ),
+			'acf-field'       => __( 'Fields', 'transtrix' ),
+		);
+	}
+
+	/**
 	 * Counts for the module card.
 	 *
 	 * @return array<string,int>
@@ -189,9 +204,7 @@ class ACF_Module extends Module {
 		$counts = array();
 
 		foreach ( $this->post_types() as $post_type ) {
-			$per_status = wp_count_posts( $post_type );
-
-			$counts[ $post_type ] = isset( $per_status->publish ) ? (int) $per_status->publish : 0;
+			$counts[ $post_type ] = Object_Query::count( $post_type );
 		}
 
 		foreach ( $this->taxonomies() as $taxonomy ) {

@@ -11,7 +11,7 @@ import {
 } from '../components';
 import { ModeBar, ModuleCard } from '../features/export';
 import { useModules } from '../hooks/useModules';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 const ExportPage = () => {
 	const { data: modules = [], isLoading, error } = useModules();
@@ -45,8 +45,10 @@ const ExportPage = () => {
 								? __( 'Scanning this site…', 'transtrix' )
 								: sprintf(
 										/* translators: %d: number of modules found. */
-										__(
+										_n(
+											'%d module found on this site',
 											'%d modules found on this site',
+											available.length,
 											'transtrix'
 										),
 										available.length

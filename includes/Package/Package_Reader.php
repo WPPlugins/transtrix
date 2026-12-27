@@ -199,7 +199,7 @@ class Package_Reader {
 
 			// Media lands in uploads before the importer vets it, so a file type
 			// this site would refuse (a .php) never reaches disk. The importer
-			// reports it as missing. Whole-site files/ carries plugin code by design.
+			// reports the file type as not allowed. Whole-site files/ carries plugin code by design.
 			if ( 0 === strpos( $entry, 'media/' ) && ! wp_check_filetype( $entry )['ext'] ) {
 				$refused[] = $entry;
 				continue;
@@ -313,10 +313,10 @@ class Package_Reader {
 	}
 
 	/**
-	 * Terms the package carries in their own right.
+	 * Every term the package carries, with its meta and its ancestors.
 	 *
-	 * Referenced by id from a meta value rather than assigned to any post, so
-	 * they do not appear in a post record's own terms.
+	 * Packages written before 1.0.1 hold only terms referenced by id from a
+	 * meta value, and no `meta` key.
 	 *
 	 * @since 0.1.0
 	 *

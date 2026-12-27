@@ -172,20 +172,35 @@ class Media_Importer {
 	 * @since 0.1.0
 	 * @since 0.2.0 Copies the packaged sizes instead of rebuilding them.
 	 * @since 0.3.0 Keeps a protected file in its protected directory.
+	 * @since 1.0.0 Names a file type this site does not allow, instead of reporting it missing.
 	 *
 	 * @param array<string,mixed> $record One media record.
 	 * @return int|\WP_Error New attachment id.
 	 */
 	private function sideload( array $record ) {
-		$file = (string) ( $record['file'] ?? '' );
+		$file     = (string) ( $record['file'] ?? '' );
+		$filename = sanitize_file_name( (string) ( $record['filename'] ?? basename( $file ) ) );
+
+		// Said first: the reader never extracts a type this site refuses, so
+		// "missing" would blame the package for a rule of this site.
+		if ( ! wp_check_filetype( $filename )['ext'] ) {
+			return new \WP_Error(
+				'transtrix_media_type_not_allowed',
+				sprintf(
+					/* translators: %s: file extension in capitals, for example SVG. */
+					__( 'This site does not allow %s uploads.', 'transtrix' ),
+					strtoupper( pathinfo( $filename, PATHINFO_EXTENSION ) )
+				)
+			);
+		}
+
 		$real = $this->package_file( $file );
 
 		if ( '' === $real ) {
 			return new \WP_Error( 'transtrix_media_missing', __( 'The package does not contain this media file.', 'transtrix' ) );
 		}
 
-		$filename = sanitize_file_name( (string) ( $record['filename'] ?? basename( $file ) ) );
-		$type     = wp_check_filetype_and_ext( $real, $filename );
+		$type = wp_check_filetype_and_ext( $real, $filename );
 
 		if ( empty( $type['ext'] ) || empty( $type['type'] ) ) {
 			return new \WP_Error( 'transtrix_media_wrong_type', __( 'This media file is not a type this site accepts.', 'transtrix' ) );

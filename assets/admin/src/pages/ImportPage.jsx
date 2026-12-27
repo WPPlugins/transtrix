@@ -20,7 +20,7 @@ import {
 	Split,
 	StatusPill,
 } from '../components';
-import { DryRunSummary, ReportSummary } from '../features/import';
+import { DryRunSummary, ReceiveRow, ReportSummary } from '../features/import';
 import { JobModal, JobNote, JobStats } from '../features/jobs';
 import { RestorePanel } from '../features/whole-site';
 import {
@@ -146,6 +146,19 @@ const ImportPage = () => {
 				}
 			},
 		} );
+	};
+
+	// A package another site sent is already stored: open it like an upload that just finished.
+	const openStored = ( stored ) => {
+		setPkg( stored );
+		setOpen( true );
+
+		if ( 'full-site' !== stored.kind ) {
+			dryRun.mutate( {
+				packageId: stored.package_id,
+				conflict: strategy,
+			} );
+		}
 	};
 
 	const pick = ( value ) => {
@@ -289,12 +302,33 @@ const ImportPage = () => {
 		};
 	}
 
+	if ( upload.isError && 413 === upload.error?.status ) {
+		fail = {
+			title: __( 'This file is too large for this server', 'transtrix' ),
+			lead: __(
+				'Nothing on this site has changed. The server, or a service in front of it, refused even a small piece of the file. Ask your host to raise the upload limit, then try again.',
+				'transtrix'
+			),
+		};
+	}
+
 	return (
 		<Split style={ ! result ? { alignItems: 'stretch' } : undefined }>
-			{ /* ponytail: empty state stretches the drop zone to the aside's height. */ }
-			<div style={ ! result ? { display: 'flex' } : undefined }>
+			<div
+				style={
+					! result
+						? { display: 'flex', flexDirection: 'column' }
+						: undefined
+				}
+			>
 				{ ! result && (
-					<Section style={ { flex: 1, display: 'flex' } }>
+					<Section
+						style={ {
+							display: 'flex',
+							minHeight: 300,
+							marginBottom: 0,
+						} }
+					>
 						<Dropzone
 							onFile={ onFile }
 							busy={ upload.isPending }
@@ -305,6 +339,7 @@ const ImportPage = () => {
 						/>
 					</Section>
 				) }
+				{ ! result && ! open && <ReceiveRow onOpen={ openStored } /> }
 
 				{ result && (
 					<Section
@@ -326,6 +361,7 @@ const ImportPage = () => {
 						<ReportSummary
 							counts={ result.counts }
 							failures={ result.failures }
+							warnings={ result.warnings }
 						/>
 
 						<ButtonRow style={ { marginTop: 24 } }>
@@ -493,19 +529,25 @@ const ImportPage = () => {
 									'transtrix'
 							  )
 							: __( 'Import complete', 'transtrix' ),
-						doneLead: result?.counts?.failed
-							? sprintf(
+						doneLead:
+							( result?.counts?.failed &&
+								sprintf(
 									/* translators: %d: items that failed. */
 									__(
 										'%d items could not be added. The report lists each one and why.',
 										'transtrix'
 									),
 									result.counts.failed
-							  )
-							: __(
-									'Everything was added. You can start making it your own.',
+								) ) ||
+							( result?.warnings?.length &&
+								__(
+									'Your content was added, with some warnings. The report lists each one.',
 									'transtrix'
-							  ),
+								) ) ||
+							__(
+								'Everything was added. You can start making it your own.',
+								'transtrix'
+							),
 						failTitle: fail.title,
 						failLead: fail.lead,
 					} }

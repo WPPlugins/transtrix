@@ -67,7 +67,7 @@ class Core_Exporter implements Exporter {
 	 * Write the job's objects to a package file.
 	 *
 	 * @since 0.1.0
-	 * @since 0.4.0 Applies and carries other modules' global hints.
+	 * @since 1.0.0 Applies and carries other modules' global hints, and term images.
 	 *
 	 * @param Job    $job  The export job.
 	 * @param string $path Destination zip path.
@@ -135,6 +135,13 @@ class Core_Exporter implements Exporter {
 					'media'    => count( $media ),
 				)
 			);
+		}
+
+		foreach ( $writer->term_ids() as $term_id ) {
+			foreach ( $this->term_media_ids( $term_id ) as $attachment_id ) {
+				$writer->add_media( $attachment_id );
+				$media[ $attachment_id ] = true;
+			}
 		}
 
 		$this->report(
@@ -329,23 +336,24 @@ class Core_Exporter implements Exporter {
 	}
 
 	/**
-	 * Every value of the post's meta keys a hint's key names.
+	 * Every value of the post's, or term's, meta keys a hint's key names.
 	 *
 	 * @since 0.4.0
 	 *
 	 * @param int    $post_id  Post id.
 	 * @param string $hint_key Meta key part of a hint; `#` matches a row number.
+	 * @param string $type     `post` or `term`: whose id it is.
 	 * @return array<int,mixed>
 	 */
-	private function meta_values( int $post_id, string $hint_key ): array {
+	private function meta_values( int $post_id, string $hint_key, string $type = 'post' ): array {
 		if ( false === strpos( $hint_key, Hint_Path::INDEXED ) ) {
-			return get_post_meta( $post_id, $hint_key, false );
+			return (array) get_metadata( $type, $post_id, $hint_key, false );
 		}
 
 		$values = array();
 
-		// Bulk mode returns raw strings; unserialize each, as get_post_meta() would.
-		foreach ( get_post_meta( $post_id ) as $key => $raw ) {
+		// Bulk mode returns raw strings; unserialize each, as a single key would be.
+		foreach ( (array) get_metadata( $type, $post_id ) as $key => $raw ) {
 			if ( Hint_Path::matches( $hint_key, (string) $key ) ) {
 				$values = array_merge( $values, array_map( 'maybe_unserialize', (array) $raw ) );
 			}
@@ -414,6 +422,41 @@ class Core_Exporter implements Exporter {
 
 		if ( 1 === preg_match_all( '#wp-image-(\d+)#', $content, $matches ) || ! empty( $matches[1] ) ) {
 			$ids = array_merge( $ids, array_map( 'intval', $matches[1] ) );
+		}
+
+		return array_values(
+			array_filter(
+				array_unique( $ids ),
+				static function ( $id ) {
+					return $id > 0 && 'attachment' === get_post_type( $id );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Attachment ids a term's meta references, through the module's term hints and other modules' global ones.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $term_id Source term id.
+	 * @return int[]
+	 */
+	private function term_media_ids( int $term_id ): array {
+		$ids = array();
+
+		foreach ( $this->module->term_reference_hints() + Plugin::instance()->modules()->global_reference_hints() as $hint_key => $notation ) {
+			$hint = Reference_Hint::from( (string) $notation );
+
+			if ( ! $hint instanceof Reference_Hint || ! in_array( $hint->type(), array( Reference_Hint::TYPE_ATTACHMENT, Reference_Hint::TYPE_ATTACHMENT_URL ), true ) ) {
+				continue;
+			}
+
+			$parsed = Hint_Path::split( (string) $hint_key );
+
+			foreach ( $this->meta_values( $term_id, $parsed['key'], 'term' ) as $value ) {
+				$ids = array_merge( $ids, Reference_Hint::TYPE_ATTACHMENT_URL === $hint->type() ? $this->url_ids( $value, $parsed['segments'] ) : Hint_Path::collect_at( $value, $parsed['segments'] ) );
+			}
 		}
 
 		return array_values(

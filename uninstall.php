@@ -19,6 +19,9 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 function transtrix_uninstall_site() {
 	wp_clear_scheduled_hook( 'transtrix_daily_cleanup' );
 
+	// A live credential, not data worth keeping: without the plugin nothing would expire it.
+	delete_option( 'transtrix_receive_key' );
+
 	$settings = get_option( 'transtrix_settings' );
 
 	// Deleting by default would throw away packages and restore points that a
@@ -54,6 +57,7 @@ function transtrix_uninstall_site() {
 	// Markers on imported media and orders; WooCommerce keeps HPOS order meta in its own table.
 	delete_post_meta_by_key( '_transtrix_checksum' );
 	delete_post_meta_by_key( '_transtrix_source_order' );
+	delete_post_meta_by_key( '_transtrix_source' );
 
 	$orders_meta = $wpdb->prefix . 'wc_orders_meta';
 
@@ -132,4 +136,15 @@ if ( is_multisite() ) {
 	}
 } else {
 	transtrix_uninstall_site();
+}
+
+// WordPress skips Freemius's own uninstall hook when uninstall.php exists, and
+// that hook is what sends the feedback of someone who never opted in.
+require_once __DIR__ . '/transtrix.php';
+
+if ( null !== transtrix_fs() ) {
+	$transtrix_hook = 'uninstall_' . plugin_basename( TRANSTRIX_FILE );
+
+	add_action( $transtrix_hook, array( 'Freemius', '_uninstall_plugin_hook' ) );
+	do_action( $transtrix_hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- core's uninstall_{plugin} hook.
 }
